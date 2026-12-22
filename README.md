@@ -28,20 +28,22 @@ The palette button switches styles at any time, even mid-game. The first is the 
 
 The score sign, the power-up tray, the dialogs and the lettering are painted to match each style.
 
-To add one, append an entry to `STYLES` in `styles.js` (colours for the ten fruits and the star, plus functions for the fruit body, face, backdrop and crate frame), and entries with the same id to `UI` in `ui.js` (lettering, edging, power-up pieces) and `SONGS` in `music.js`.
+To add one, append an entry to `STYLES` in `styles.js` (colours for the ten fruits and the star, plus functions for the fruit body, face, backdrop and crate frame), and entries with the same id to `UI` in `ui.js` (lettering, edging, power-up pieces) and `SONGS` in `music.js`, plus a kit of sounds in `tools/build-sounds.py`.
 
 ## Music
 
-Each style has its own original tune, played by instruments the code makes itself, so there are no recordings. Merges are played on the same instruments in the same key. Music and sounds have separate switches in the pause menu.
+Each style has its own original tune, built on the instruments, scale, rhythm and form of the tradition its art comes from. Merges are played on the same instruments in the same key. Music and sounds have separate switches in the pause menu.
 
-- **Glowgrove**: kalimba, glass bells and soft pads.
-- **Kalamkari**: a veena-like string over a drone, in the five notes of raga Mohanam, with an eight-beat mridangam pattern.
-- **Kagenashi**: whistle, electric piano and brushes.
-- **Kerala mural**: flute in the notes of raga Madhyamavati, with edakka, chenda and a gong, after temple music.
-- **Shuimo ink wash**: a plucked zither with bent notes, answered by a xiao flute.
-- **Stained glass**: held voices moving in parallel fifths, with harp, fiddle and bell.
-- **Ndebele**: guitar picking, call-and-answer voices, clapping and leg rattles.
-- **Tenango stitch**: a huapango in 6/8 for violin, jarana and huapanguera, with stamped heels.
+- **Glowgrove** (invented world): kalimba, hand chimes, harp and rubbed wine glasses, in D major.
+- **Kalamkari** (Andhra Pradesh): Carnatic music in the five notes of raga Mohanam. A veena-like string leads and slides between notes, a violin shadows and answers it, over tanpura, mridangam and ghatam in an eight-beat cycle. The drums get their own solo, ending on a figure played three times.
+- **Kagenashi** (Japan): festival music in the folk *yo* scale, for a high bamboo-flute part, koto, shamisen, large and small drums and hand cymbals.
+- **Kerala mural**: temple music in raga Madhyamavati, on a seven-beat cycle. It opens like sopanam singing, with flute, the tuned edakka drum and a chengila gong, then builds to an ensemble of chenda, maddalam, reed pipe and ilathalam cymbals.
+- **Shuimo ink wash** (China): a zither with bent notes and sweeps, a bamboo flute and an erhu-like bowed string, with hammered dulcimer tremolo. When two of them share a tune, each decorates it in its own way.
+- **Stained glass** (medieval Europe): an estampie, in which every verse is played twice, first with an open ending and then a closed one. Fiddle, recorder, psaltery, harp, organ drone, frame drum, bell and choir, in the Dorian mode.
+- **Ndebele** (South Africa): a caller answered by a choir, over picked guitar, with hand clapping, leg rattles, wooden clappers, drums and concertina.
+- **Tenango stitch** (Mexico): a huapango for violin, jarana and huapanguera in 6/8 with three-against-two bass, and stamped heels when the singing would stop.
+
+Most sounds are recordings of real instruments. Some stand in for a close relative: a Vietnamese dan tranh for the Chinese zither, a filtered violin for the erhu, a sitar and guitar blend for the veena, a shakuhachi for the xiao, a piccolo for the shinobue, guitars for the jarana and huapanguera, a cajon for the heels and a bongo for the small festival drum. The Indian drums, tanpura and chengila are modelled in code. Sources and licences are in `sounds/CREDITS.md`.
 
 It is a small web app with no dependencies. Once opened, it caches itself and plays offline.
 
@@ -50,7 +52,8 @@ It is a small web app with no dependencies. Once opened, it caches itself and pl
 - `index.html`: the game (rules, physics, sound, saving)
 - `styles.js`: the art styles
 - `ui.js`: the controls, painted in each style
-- `music.js`: instruments and tunes
+- `music.js`: tunes and the player
+- `sounds/`: one file of recorded notes per style, built by `tools/build-sounds.py`
 - `sw.js`: service worker that caches the game for offline play. Bump `CACHE` whenever you change any file, or installed copies won't update.
 - `fonts/`: M PLUS Rounded 1c for text and one display face per style, with their licence (SIL OFL)
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png`: install settings and home screen icon

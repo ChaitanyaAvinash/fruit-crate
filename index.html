@@ -652,6 +652,7 @@ function start(d) {
   if (s && Array.isArray(s.b) && !s.o) { load(s); fit() } else newGame();
   new ResizeObserver(fit).observe(stage); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(drawControls);
   if (!store.get('fc.seen')) intro(); else if (bodies.length) menu();
+  if (music || !muted) Band.load(S.id); // fetch this style's sounds now, so they are ready at the first touch
 }
 window.FruitCrate = { fruitAt, F };
 window.claude?.hot?.snapshot?.(() => snap());

@@ -1,108 +1,152 @@
-// Music for each art style, made on the phone: no recordings. Every instrument is worked out once as
-// a short sample, then played at different pitches. All tunes are original.
+// Music for each art style. All tunes are original; each borrows the instruments, scale, rhythm and form of
+// the tradition its art comes from (see README). The sounds are in sounds/<style>.js, made by tools/build-sounds.py.
 const Band = (() => {
-const RATE = 24000, TWO = Math.PI*2, chance = n => () => (n = (n*16807) % 2147483647)/2147483647;
+/* ---------- writing tunes ----------
+   A line is written one step at a time: a number is a note of the scale (0 is the home note), _ holds it, . is silence.
+   In front of a number: ~ slides up from the note below, ^ rocks towards the note above, ' flicks down from the note above, * plays it as a fast tremolo.
+   step: seconds. steps: how many in a bar. form: the order of the phrases. mix: loudness and place (left -1, right 1) of each instrument, and for some drums how far to retune the recording to fit the key.
+   band(p, hit, k, ph, bars) adds the accompaniment for bar k of phrase ph: p(instrument, step, note, loudness, length, how), hit(instrument, step, loudness). */
+const read = txt => { const out = []; txt.replace(/\|/g, ' ').trim().split(/\s+/).forEach((w, s) => { if (w === '_') { if (out.length) out[out.length - 1].len++ } else if (w !== '.') { const m = w.match(/^([~^'*]?)(-?\d+)$/); out.push({ s, n: +m[2], len: 1, how: m[1] }) } }); return out };
+const size = txt => txt.replace(/\|/g, ' ').trim().split(/\s+/).length;
+const beat = (hit, names, txt, vol) => txt.split(' ').forEach((w, s) => { if (w !== '.') hit(names[w.toLowerCase()], s, w === w.toLowerCase() ? vol : vol*1.5) }); // capitals are louder
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], FIVE = [0, 2, 4, 7, 9], YO = [0, 2, 5, 7, 9], MADHYAMAVATI = [0, 2, 5, 7, 10], YU = [0, 3, 5, 7, 10], DORIAN = [0, 2, 3, 5, 7, 9, 10];
 
-/* ---------- instruments: each gives { d: samples, f: the pitch they were made at } ---------- */
-function level(d, fade) { let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); const e = (fade || .05)*RATE; for (let i = 0; i < d.length; i++) d[i] *= Math.min(1, (d.length - i)/e)/(m || 1); return d }
-function pluck(f, sec, o) { // a string: a burst of noise going round a loop that dulls it a little each time
-  const R = chance(o.seed || 7), S = o.dull, N = Math.round(RATE/f - S), d = new Float32Array(sec*RATE | 0), g = Math.pow(10, -3*N/RATE/o.ring), x = new Float32Array(N); let p = 0;
-  for (let i = 0; i < N; i++) { p += ((R()*2 - 1) - p)*o.bright; x[i] = p } const at = N*(o.at || .2) | 0, y = x.map((v, i) => v - .9*x[(i + at) % N]), mean = y.reduce((a, b) => a + b, 0)/N;
-  for (let i = 0; i < d.length; i++) { d[i] = i < N ? y[i] - mean : g*((1 - S)*d[i - N] + S*(i > N ? d[i - N - 1] : 0)); if (o.buzz && i >= N && d[i] > 0) d[i] *= 1 - o.buzz*d[i] }
-  return { d: level(d, .15), f: RATE/(N + S) };
-}
-function bar(f, sec, parts, click) { // struck wood or metal: a few pure tones that die away at their own speed
-  const d = new Float32Array(sec*RATE | 0), R = chance(5);
-  for (const [k, a, t] of parts) { const w = TWO*f*k/RATE, q = Math.exp(-3/RATE/t), c = 2*q*Math.cos(w), qq = q*q; let y0 = 0, y1 = a*q*Math.sin(w); for (let i = 1; i < d.length; i++) { d[i] += y1; const y2 = c*y1 - qq*y0; y0 = y1; y1 = y2 } }
-  for (let i = 0; i < d.length; i++) d[i] = d[i]*Math.min(1, i/30) + (i < 900 && click ? click*(R()*2 - 1)*Math.exp(-i/90) : 0); return { d: level(d), f };
-}
-function air(f, sec, o) { // anything held: bow, flute, voice. One wave is drawn, then read over and over with a little wobble
-  const d = new Float32Array(sec*RATE | 0), R = chance(11), many = o.voices || 1, N = 2048, wave = new Float32Array(N + 1); let n1 = 0, n2 = 0;
-  o.harm.forEach((a, h) => { for (let i = 0; i <= N; i++) wave[i] += a*Math.sin(TWO*i*(h + 1)/N) });
-  for (let v = 0; v < many; v++) { const base = N*f*(1 + (v - (many - 1)/2)*.006)/RATE; let ph = v*500, inc = base;
-    for (let i = 0; i < d.length; i++) { if (i % 64 === 0) { const t = i/RATE; inc = base*(1 + o.vib*Math.min(1, Math.max(0, t - .18)*3)*Math.sin(TWO*(o.rate || 5.2)*t + v*2)) } ph += inc; if (ph >= N) ph -= N; const k = ph | 0; d[i] += wave[k] + (wave[k + 1] - wave[k])*(ph - k) } }
-  const b = (o.breath || 0)*many; for (let i = 0; i < d.length; i++) { const t = i/RATE; if (b) { n1 += ((R()*2 - 1) - n1)*.35; n2 += (n1 - n2)*.1; d[i] += b*(n1 - n2)*(t < .4 ? 1 + 2*Math.exp(-t*18) : 1) } if (t < o.rise) d[i] *= t/o.rise } return { d: level(d, .2), f };
-}
-function drum(f0, f1, dec, o = {}) { // a skin: a tone that drops in pitch, with some noise for the hand
-  const d = new Float32Array(dec*1.6*RATE | 0), R = chance(o.seed || 3); let ph = 0, lp = 0;
-  for (let i = 0; i < d.length; i++) { const t = i/RATE; ph += TWO*(f1 + (f0 - f1)*Math.exp(-t/(o.drop || .03)))/RATE; const n = R()*2 - 1; lp += (n - lp)*(o.tone || .3);
-    d[i] = ((o.body ?? 1)*(Math.sin(ph) + (o.over || 0)*Math.sin(ph*2.01))*Math.exp(-t/dec*4) + (o.noise || 0)*(o.high ? n - lp : lp)*Math.exp(-t/(o.nd || .03)))*Math.min(1, i/20) } return { d: level(d, .02), f: f1 };
-}
-const tanpura = () => pluck(147, 4, { ring: 6, dull: .16, bright: .5, buzz: .05, at: .07 }), rattle = () => drum(200, 200, .06, { body: 0, noise: 1, high: true, tone: .5, nd: .028 });
+// Stained glass is an estampie: every verse is played twice, first with an open ending, then with a closed one
+const VERSE = ['7 _ 8 9 _ 8 | 9 _ 10 11 _ _ | 11 _ 10 9 _ 10 | 8 _ 9 7 _ _ |', '11 _ 12 11 _ 10 | 11 _ 9 7 _ _ | 9 _ 10 11 _ 12 | 11 _ 10 9 _ _ |', '14 _ 13 12 _ 11 | 12 _ 13 11 _ _ | 11 _ 12 11 10 9 | 10 _ 8 9 _ _ |'];
+const OPEN = "8 _ 9 10 _ 9 | '8 _ _ _ _ .", SHUT = "8 _ 9 8 _ 6 | '7 _ _ _ _ .";
 
-/* ---------- tunes ----------
-   A tune is written one step at a time: a number is a note of the scale (0 is the home note), _ holds it, . is silence, ~ slides up into it.
-   step: seconds. bars: how many a phrase lasts. form: the order of phrases, - leaving room for the rest of the band. */
-const read = txt => { const out = []; txt.replace(/\|/g, ' ').trim().split(/\s+/).forEach((w, s) => { if (w === '_') { if (out.length) out[out.length - 1].len++ } else if (w !== '.') out.push({ s, n: +w.replace('~', ''), len: 1, bend: w[0] === '~' }) }); return out };
-const beat = (p, inst, txt, vol) => txt.split(' ').forEach((w, s) => { if (w !== '.') p(inst[w] || w, s, 0, vol) });
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], FIVE = [0, 2, 4, 7, 9];
 const SONGS = {
-  glowgrove: { step: .375, steps: 8, bars: 4, root: 62, scale: MAJOR, hit: 'kalimba', keys: FIVE, thud: 'soft', wet: .42, gain: .67, form: 'A-BA-B',
-    make: { kalimba: () => bar(440, 1.6, [[1, 1, 1.5], [2.02, .12, .7], [5.4, .2, .12], [8.9, .08, .05]], .12), soft: () => drum(150, 74, .2, { noise: .2 }), pad: () => air(294, 3.6, { harm: [1, .35, .16, .06], vib: .0025, rise: .9, voices: 3 }), glass: () => bar(880, 1.8, [[1, 1, 1.7], [2.76, .22, .5], [5.4, .06, .15]]), bass: () => air(147, 3, { harm: [1, .18], vib: 0, rise: .05 }) },
-    lead: ['glass', .3], phrases: { A: '9 _ _ 8 _ 7 . . | 5 _ _ _ . . 7 _ | 7 _ 8 _ 9 _ 11 _ | 8 _ _ _ . . . .', B: '11 _ _ 9 _ 8 _ _ | 9 _ _ 7 _ _ . . | 10 _ 9 _ 7 _ 5 _ | 7 _ 8 _ _ _ . .' },
-    band(p, b) { const c = [[0, 2, 4, 6], [5, 7, 9, 11], [3, 5, 7, 9], [4, 7, 8, 10]][b % 4]; [0, 2, 1, 3, 2, 1, 3, 2].forEach((k, s) => { if (s % 2 === 0 || b % 8 > 1) p('kalimba', s, c[k], s ? .26 : .36) }); c.slice(0, 3).forEach(n => p('pad', 0, n - 7, .11, 8.5)); p('bass', 0, c[0] - (c[0] > 3 ? 14 : 7), .3, 3.4); p('bass', 5, c[0] - (c[0] > 3 ? 14 : 7), .2, 2.4) } },
-  kalamkari: { step: .19, steps: 16, bars: 2, root: 50, scale: FIVE, hit: 'veena', keys: FIVE, up: 12, thud: 'T', wet: .2, gain: 1.45, form: 'AAB-CBA-',
-    make: { veena: () => pluck(196, 2.6, { ring: 3.4, dull: .3, bright: .55, buzz: .1, at: .12 }), T: () => drum(108, 73.4, .42, { noise: .35, over: .15 }), tanpura, n: () => drum(300, 294, .26, { over: .5, noise: .3, high: true, nd: .012 }), d: () => drum(200, 147, .3, { over: .3, noise: .2 }), t: () => drum(460, 440, .06, { noise: .9, nd: .02, tone: .6 }) },
-    lead: ['veena', .62], phrases: { A: '5 _ _ 6 7 _ ~8 _ 7 _ 6 _ 5 _ _ _ | 7 _ 8 _ 9 _ ~10 _ 9 _ 8 _ 7 _ _ _', B: '10 _ _ _ 9 8 ~9 _ 8 7 8 _ 7 6 7 _ | 6 _ 5 _ 3 _ 4 _ ~5 _ _ _ _ _ . .', C: '5 6 7 8 7 6 5 _ 6 7 8 9 8 7 6 _ | 7 8 9 10 9 8 7 8 6 _ ~5 _ _ _ . .' },
-    band(p, b, solo) { [-2, 5, 5, 0].forEach((n, i) => p('tanpura', i*4, n, .2)); beat(p, {}, solo && b % 2 ? 'T t n t d . n t T T n . t t n d' : 'T . n . t . n t T . n . d . t t', solo ? .42 : .3) } },
-  kagenashi: { step: .3, steps: 8, bars: 4, root: 60, scale: MAJOR, hit: 'glock', keys: FIVE, thud: 'kick', wet: .22, gain: .72, form: 'ABAB-BA-',
-    make: { glock: () => bar(523, 1.3, [[1, 1, 1.1], [2.76, .3, .3], [5.4, .12, .1]], .05), kick: () => drum(130, 58, .22, { noise: .1 }), keys: () => bar(262, 2, [[1, 1, 1.8], [2, .3, 1], [3, .1, .6], [14, .05, .08]]), whistle: () => air(523, 1.6, { harm: [1, .08, .03], vib: .006, rise: .04, breath: .22 }), bass: () => pluck(98, 1.6, { ring: 1.6, dull: .5, bright: .22 }), brush: () => drum(200, 200, .08, { body: 0, noise: 1, high: true, tone: .4, nd: .035 }) },
-    lead: ['whistle', .3], phrases: { A: '9 _ 8 7 _ 8 _ _ | 8 _ 6 _ _ . . . | 7 _ 6 4 _ 6 _ 7 | 5 _ _ _ . . . .', B: '8 _ 9 8 _ 7 5 _ | 6 _ 8 _ 10 _ 8 _ | 9 _ _ _ 7 8 9 11 | 9 _ _ _ . . . .' },
-    band(p, b) { const c = [[3, 5, 7, 9], [4, 6, 8, 9], [2, 4, 6, 8], [5, 7, 9, 11], [1, 3, 5, 7], [4, 6, 8, 10], [0, 2, 4, 6], [0, 2, 4, 5]][b % 8]; for (const [s, v] of [[0, .24], [3, .17], [6, .15]]) c.forEach(n => p('keys', s, n > 8 ? n - 7 : n, v, 2.6)); for (const [s, n] of [[0, 0], [3, 0], [4, 2], [7, 0]]) p('bass', s, c[n] - 14, .5, 2.5); for (let s = 1; s < 8; s += 2) p('brush', s, 0, s % 4 === 3 ? .15 : .08); p('kick', 0, 0, .4); p('kick', 5, 0, .25) } },
-  kerala: { step: .4, steps: 8, bars: 4, root: 60, scale: [0, 2, 5, 7, 10], hit: 'edakka', keys: [0, 2, 5, 7, 10], thud: 'chenda', wet: .4, gain: .66, form: 'A-BA-B',
-    make: { edakka: () => bar(262, .7, [[1, 1, .6], [1.99, .35, .3], [3.02, .2, .16]], .25), chenda: () => drum(260, 170, .16, { noise: .6, nd: .015, over: .3 }), tanpura, gong: () => bar(330, 2.6, [[1, 1, 2.4], [1.52, .55, 1.8], [2.43, .4, 1.1], [3.6, .2, .5]]), flute: () => air(440, 3.4, { harm: [1, .32, .1, .04], vib: .009, rate: 4.8, rise: .09, breath: .2 }) },
-    lead: ['flute', .42], phrases: { A: '5 _ _ _ 6 _ ~7 _ | _ _ 6 _ 5 _ _ . | 7 _ 8 _ 7 _ 6 _ | ~5 _ _ _ _ _ . .', B: '8 _ _ 7 8 _ ~10 _ | 9 _ 8 _ 7 _ _ _ | 8 _ 7 _ 6 _ 7 6 | 5 _ _ _ _ _ . .' },
-    band(p, b, solo) { p('gong', 0, 0, .15); p('gong', 4, 0, .08); p('tanpura', 0, -5, .22); p('tanpura', 2, -2, .15); p('tanpura', 5, 0, .15); const e = [[0, 0], [2, 2], [3, 1], [5, 2], [6, 3], [6.5, 2]]; e.forEach(([s, n], i) => { if (solo || i % 2 === 0) p('edakka', s, n - 5, solo ? .36 : .22, 0, true) }); if (solo) for (const s of [0, 1.5, 3, 4, 4.5, 6, 7, 7.5]) p('chenda', s, 0, s % 4 ? .14 : .26) } },
-  shuimo: { step: .46, steps: 8, bars: 4, root: 62, scale: [0, 2, 5, 7, 9], hit: 'zheng', keys: [0, 2, 5, 7, 9], thud: 'wood', wet: .5, gain: 1.3, form: 'A-BA-B',
-    make: { zheng: () => pluck(294, 3, { ring: 3.6, dull: .2, bright: .8, at: .1 }), wood: () => drum(330, 240, .1, { noise: .3, nd: .01 }), xiao: () => air(330, 4, { harm: [1, .16, .1, .02], vib: .007, rate: 4.4, rise: .16, breath: .34 }), low: () => drum(90, 62, .7, { noise: .1 }) },
-    lead: ['zheng', .56], phrases: { A: '5 _ 7 _ ~8 _ _ _ | 7 6 5 _ 3 _ _ _ | 5 _ _ 6 ~7 _ _ _ | _ _ . . . . . .', B: '10 _ 9 8 7 _ _ _ | 8 _ ~9 _ 8 7 5 _ | 6 _ 5 _ 3 _ 5 _ | ~5 _ _ _ . . . .' },
-    band(p, b, solo, k) { p('zheng', 0, [-5, -2, -5, -2][k] , .3); p('zheng', 1, [0, 1, 0, 0][k], .2); p('zheng', 4, [3, 3, 3, 2][k] - 5, .18); if (k === 0) p('low', 0, 0, .22); if (solo) read('8 _ _ _ _ 9 8 _ | 7 _ _ _ 5 _ _ . | 6 _ _ 7 _ _ 8 _ | 7 _ _ _ _ _ . .').filter(n => n.s >> 3 === k).forEach(n => p('xiao', n.s % 8, n.n, .34, n.len, n.bend)); else if (k === 3) for (let i = 0; i < 9; i++) p('zheng', 4 + i*.16, 10 - i, .09 + i*.008) } },
-  gothic: { step: .29, steps: 6, bars: 4, root: 50, scale: [0, 2, 3, 5, 7, 9, 10], hit: 'harp', keys: [0, 3, 5, 7, 10], up: 12, thud: 'tabor', wet: .62, gain: .92, form: 'AB-AB-',
-    make: { harp: () => pluck(294, 2.4, { ring: 2.4, dull: .36, bright: .5, at: .4 }), tabor: () => drum(140, 96, .22, { noise: .4 }), choir: () => air(196, 7.4, { harm: [1, .7, .5, .22, .12, .08, .05], vib: .004, rise: .5, voices: 3 }), vielle: () => air(392, 1.8, { harm: [1, .55, .42, .28, .16, .12, .06], vib: .004, rise: .07, breath: .06 }), bell: () => bar(294, 4, [[.5, .3, 4], [1, 1, 3.4], [1.19, .45, 2.6], [1.5, .3, 2], [2, .45, 1.8], [2.74, .2, 1]]) },
-    lead: ['vielle', .24], phrases: { A: '7 _ 8 9 _ 8 | 7 _ 6 7 _ _ | 9 _ 10 11 _ 9 | 8 _ 7 8 _ _', B: '11 _ 10 9 _ 10 | 11 _ 12 11 _ _ | 10 _ 9 8 _ 9 | 7 _ _ _ _ .' },
-    band(p, b, solo, k, ph) { const t = { A: [0, -1], B: [2, 0], '-': [0, 3] }[ph]; if (k % 2 === 0) for (const [n, v] of [[0, .26], [4, .2], [7, .12]]) p('choir', 0, t[k/2] + n, v, 12.3); const c = t[k >> 1]; [[0, 0], [2, 4], [3, 7], [5, 4]].forEach(([s, n]) => p('harp', s, c + n, s ? .2 : .3)); if (solo && k % 2 === 0) p('bell', 0, 7, .13); p('tabor', 0, 0, .13); p('tabor', 3, 0, .07) } },
-  ndebele: { step: .262, steps: 8, bars: 4, root: 55, scale: MAJOR, hit: 'guitar', keys: FIVE, up: 12, thud: 'drum', wet: .2, gain: 1.42, form: '-ABAB-',
-    make: { guitar: () => pluck(247, 1.8, { ring: 1.7, dull: .3, bright: .75, at: .16 }), drum: () => drum(150, 84, .26, { noise: .25 }), rattle, clap: () => drum(300, 300, .1, { body: 0, noise: 1, tone: .75, nd: .045 }), voice: () => air(330, 2.2, { harm: [1, .8, .34, .3, .1, .05], vib: .008, rate: 5.4, rise: .06, voices: 3 }) },
-    lead: ['voice', .3], phrases: { A: '9 _ 9 8 7 _ _ . | 10 _ 9 8 7 _ _ . | 9 _ _ 8 _ 7 _ 5 | 8 _ _ _ . . . .', B: '7 _ 7 8 9 _ _ . | 10 _ 10 9 10 _ _ . | 11 _ _ 9 _ 8 _ 7 | 8 _ 6 _ 8 _ . .' }, under: { B: -2 },
-    band(p, b, solo, k) { const c = [[0, 2, 4], [3, 5, 7], [0, 2, 4], [4, 6, 8]][k]; [0, 2, 8, 2, 7, 2, 8, 1].forEach((n, s) => p('guitar', s, n > 6 ? c[n - 7] + 7 : c[n], s % 4 ? .24 : .36)); p('guitar', 0, c[0] - 7, .4); p('guitar', 4, c[0] - 7, .28); for (let s = 0; s < 8; s++) p('rattle', s, 0, s % 2 ? .06 : .13); p('clap', 2, 0, .2); p('clap', 6, 0, .2); if (solo) p('clap', 7, 0, .12); p('drum', 0, 0, .36); p('drum', 3, 0, .2); p('drum', 4, 0, .3) } },
-  tenango: { step: .2, steps: 6, bars: 8, root: 55, scale: MAJOR, hit: 'jarana', keys: FIVE, up: 12, thud: 'heel', wet: .2, gain: 1.28, form: 'AB-ABA-',
-    make: { jarana: () => pluck(330, 1.2, { ring: 1.1, dull: .32, bright: .8, at: .14 }), heel: () => drum(210, 130, .1, { noise: .8, nd: .02, tone: .5 }), huapanguera: () => pluck(110, 1.5, { ring: 1.5, dull: .42, bright: .4 }), violin: () => air(440, 1.8, { harm: [1, .62, .5, .4, .22, .18, .12, .08], vib: .007, rate: 5.8, rise: .05, breath: .05 }), slap: () => drum(260, 240, .05, { noise: 1, nd: .025, tone: .6 }) },
-    lead: ['violin', .25], phrases: { A: '9 _ 10 11 _ 9 | 7 _ 9 11 _ _ | 10 _ 8 6 _ 8 | 10 _ _ 11 _ . | 11 10 9 8 _ 10 | 8 _ 6 4 _ 6 | 7 _ 9 8 _ 7 | 7 _ _ _ _ .', B: '14 _ _ 13 12 11 | 12 _ 11 9 _ _ | 10 11 10 8 _ 6 | 8 _ _ 10 _ _ | 13 _ 12 11 _ 10 | 8 9 10 11 10 8 | 9 _ 8 7 _ 9 | 7 _ _ _ . .' },
-    band(p, b, solo, k) { const home = k < 2 || k > 5, c = home ? [2, 4, 7] : [3, 4, 6]; for (const [s, v, up] of [[0, .24], [2, .15, 1], [4, .22], [5, .14, 1]]) (up ? c.slice().reverse() : c).forEach((n, i) => p('jarana', s + i*.07, n, v, 1.6)); p('slap', 3, 0, .16); const lo = home ? [0, -3, 0] : [-3, 1, -3]; (k % 2 ? [0, 2, 4] : [0, 3]).forEach((s, i) => p('huapanguera', s, lo[i], .46, 2.2)); if (solo) (k === 7 ? [0, 1, 2, 3] : [0, 2, 3, 5]).forEach(s => p('heel', s, 0, s % 3 ? .2 : .34)) } }
+  glowgrove: { step: .36, steps: 8, root: 62, scale: MAJOR, hit: 'kalimba', keys: FIVE, up: 0, thud: 'soft', wet: .4, gain: 1.7, form: 'IABCAB',
+    mix: { kalimba: [.85, -.25], chime: [1, .2], harp: [.85, 0], glass: [.34, 0], seeds: [.3, .4], soft: [.5, 0] },
+    phrases: { I: { bars: 2 }, A: { chime: '9 _ _ 8 _ 7 . . | 5 _ _ _ . . 7 _ | 7 _ 8 _ 9 _ 11 _ | 8 _ _ _ . . . .' }, B: { chime: '11 _ _ 9 _ 8 _ _ | 9 _ _ 7 _ _ . . | 10 _ 9 _ 7 _ 5 _ | 7 _ 8 _ _ _ . .' },
+      C: { kalimba: '9 8 7 _ 5 _ _ . | 7 8 9 _ 11 _ 9 _ | 10 _ 9 8 7 _ 5 _ | 8 _ _ _ 7 _ . .', chime: '. . . . . . 11 _ | . . . . . . . . | . . . . . . 12 _ | . . . . . . 14 _' } },
+    band(p, hit, k, ph) { const c = [[0, 2, 4, 6], [5, 7, 9, 11], [3, 5, 7, 9], [4, 7, 8, 10]][k % 4], low = c[0] > 3 ? c[0] - 14 : c[0] - 7;
+      if (ph !== 'C') [0, 2, 1, 3, 2, 1, 3, 2].forEach((n, s) => { if (ph !== 'I' || s % 3 === 0) p('kalimba', s, c[n], s % 3 ? .5 : .75) }); else [2, 4, 5, 7].forEach((s, i) => p('harp', s, c[i] - 7, .5));
+      p('harp', 0, low, 1); p('harp', 3, low + 4, .6); p('harp', 6, low + 7, .5); c.slice(0, 3).forEach(n => p('glass', 0, n + (n < 2 ? 7 : 0), .8, 8.2)); if (ph === 'B' || ph === 'C') for (const s of [2, 3, 6, 7]) hit('seeds', s, s % 2 ? .5 : 1); if (ph !== 'I') hit('soft', 0, .7) } },
+
+  kalamkari: { step: .17, steps: 16, root: 50, scale: FIVE, hit: 'veena', keys: FIVE, up: 12, thud: 'thom', wet: .16, gain: 1.55, form: 'IABACM',
+    mix: { veena: [1, -.1], violin: [.52, .3], tanpura: [.3, 0], thom: [.62, .1], dheem: [.45, .15], nam: [.42, .15], chapu: [.46, .15], ta: [.34, .15], pot: [.36, -.35], clay: [.22, -.35] },
+    phrases: { I: { veena: '~5 _ _ _ _ _ _ _ 3 _ ^4 _ _ _ _ _ | ~5 _ _ _ _ _ _ _ _ _ . . . . . .' },
+      A: { veena: "^7 _ _ 6 5 _ 6 _ 7 _ ~8 _ _ _ 7 6 | ^7 _ _ _ '6 5 6 _ ~5 _ _ _ . . 5 6 | ^7 _ 8 _ ^9 _ 8 _ 10 _ _ 9 ~9 8 7 _ | 8 7 6 _ 7 6 5 _ ~5 _ _ _ . . . .", violin: '. . . . . . . . . . . . . . . . | . . . . . . . . 5 _ _ _ _ _ _ . | 7 _ _ _ 9 _ _ _ 10 _ _ _ 9 _ 7 _ | 6 _ _ _ _ _ 5 _ _ _ _ _ . . . .' },
+      B: { veena: "8 _ _ 8 ^9 _ 8 9 ~10 _ _ _ _ _ 9 8 | 10 _ 11 _ ~12 _ 11 10 '9 _ 10 _ _ _ _ _ | 12 _ 11 10 11 _ 10 9 10 _ 9 8 ^9 _ 8 _ | 9 8 7 _ 8 7 6 _ '6 _ 5 _ _ _ . .", violin: '8 _ _ _ ^9 _ _ _ ~10 _ _ _ _ _ _ _ | 10 _ _ _ ~12 _ _ _ 9 _ 10 _ _ _ _ _ | 12 _ _ _ 11 _ _ _ 10 _ _ _ ^9 _ _ _ | 8 _ 7 _ 8 _ 6 _ 5 _ _ _ _ _ . .' },
+      C: { veena: '5 6 7 8 7 6 5 _ 6 7 8 9 8 7 6 _ | . . . . . . . . . . . . . . . . | 9 10 11 12 11 10 9 _ 8 9 10 11 10 9 8 _ | 9 8 7 6 8 7 6 5 7 6 5 3 ~5 _ _ _', violin: '. . . . . . . . . . . . . . . . | 7 8 9 10 9 8 7 _ 8 9 10 11 10 9 8 _ | . . . . . . . . . . . . . . . . | 9 8 7 6 8 7 6 5 7 6 5 3 ~5 _ _ _' }, M: { bars: 4 } },
+    band(p, hit, k, ph) { const m = { t: 'thom', d: 'dheem', n: 'nam', c: 'chapu', k: 'ta' }; [-2, 5, 5, 0].forEach((n, i) => p('tanpura', i*4, n, 1)); if (ph === 'I') { if (k) beat(hit, m, '. . . . . . . . . . . . n k d k', .7); return }
+      if (ph !== 'M') { beat(hit, m, ['T . n k d . n . t k n k d . n .', 'T . n k d k n . t . c k d . c k'][k % 2], .62); if (ph !== 'A') { for (const s of [0, 8]) hit('pot', s, .7); for (const s of [2, 4, 6, 10, 12, 14, 15]) hit('clay', s, s % 4 ? .5 : .9) } }
+      else { beat(hit, m, ['T . n k D . n k t k n k D . c .', 'T k n k d k n k t . c . D . c .', 'T k k n k k D k k n k k t k n k', 'D n k T . . D n k T . . D n k T'][k], .9); if (k < 3) for (let s = 0; s < 16; s += 2) hit(s % 8 ? 'clay' : 'pot', s, s % 4 ? .6 : 1); else for (const s of [0, 3, 6, 9, 12, 15]) hit('clay', s, 1) } } }, // the last bar says one figure three times and lands on the next first beat
+
+  kagenashi: { step: .15, steps: 16, root: 62, scale: YO, hit: 'koto', keys: YO, up: 0, thud: 'odaiko', wet: .24, gain: 1.75, form: 'IABCABD',
+    mix: { koto: [.55, -.3], shamisen: [.42, .35], fue: [.72, .05], odaiko: [.7, 0, 1.25], shime: [.34, .25], cymbal: [.2, -.4], furin: [.3, .5] },
+    phrases: { I: { bars: 2 },
+      A: { fue: "'7 _ _ _ 8 _ 7 _ 6 _ _ _ 5 _ 6 _ | '7 _ _ _ _ _ 8 _ 9 _ _ _ _ _ . . | '10 _ _ 9 8 _ 9 _ 8 _ 7 _ 6 _ 7 _ | '5 _ _ _ _ _ _ _ _ _ . . . . . ." },
+      B: { fue: "10 _ _ _ '10 _ 11 _ 10 _ 9 _ 8 _ _ _ | 9 _ _ _ '9 _ 10 _ 9 _ 8 _ 7 _ _ _ | 8 _ 9 _ 8 _ 7 _ 6 _ 7 _ 8 _ 6 _ | '7 _ _ _ _ _ _ _ _ _ _ _ . . . ." },
+      C: { koto: '5 . 7 8 9 . 8 7 8 . 7 6 7 . 5 . | 5 . 7 8 9 . 10 9 8 . 9 8 ~7 _ _ _ | 10 . 9 8 9 . 8 7 8 . 7 6 7 . 6 . | 5 . 6 . ~7 _ _ _ . . . . . . . .', shamisen: "0 . . 2 . . 2 . 3 . . 2 . . 0 . | 0 . . 2 . . 2 . 3 . . 4 . . 2 . | 2 . . 4 . . 4 . 3 . . 2 . . 1 . | '2 . 2 . 2 . 2 2 2 2 2 2 2 _ _ _" }, D: { bars: 2 } },
+    band(p, hit, k, ph) { const c = [[0, 2, 3, 5], [2, 4, 5, 7], [1, 3, 4, 6], [0, 2, 3, 5]][k % 4], m = { o: 'odaiko', s: 'shime' };
+      if (ph === 'D') { beat(hit, m, k ? 'O . . o O . . o O . O . O . . .' : 'O . . . O . . o O . o . O . . .', .8); if (k) for (let i = 0, s = 0; s < 12; i++) { hit('shime', s, .35 + s*.06); s += 2.2*Math.pow(.86, i) + .45 } else beat(hit, m, 's . s s s . s s s . s s s s s s', .6); hit('cymbal', 0, 1); return }
+      if (ph !== 'C') { [[0, 0], [3, 2], [6, 3], [8, 1], [11, 2], [14, 3]].forEach(([s, n]) => p('koto', s, c[n], s ? .6 : .85)); if (ph !== 'I') for (const s of [4, 7, 12, 15]) { p('shamisen', s, c[1], s % 4 ? .5 : .9, 1.5); if (s % 4 === 0) p('shamisen', s, c[2], .7, 1.5) } } if (k === 3) p('koto', 8, 5, .8, 0, '*', 7);
+      if (ph === 'I') { hit('odaiko', 0, .6); hit('furin', k ? 6 : 2, 1); return } beat(hit, m, ph === 'C' ? 'o . . . . . . . o . . . . . . .' : 'O . . . . . o . O . . . . . . .', .5); beat(hit, m, ph === 'B' ? 's . s s S . s s s . s s S . s s' : '. . s . S . s . . . s . S . s s', .5); if (ph === 'B') { hit('cymbal', 4, .8); hit('cymbal', 12, .8) } if (k === 1) hit('furin', 10, .7) } },
+
+  kerala: { step: .27, steps: 14, root: 60, scale: MADHYAMAVATI, hit: 'edakka', keys: MADHYAMAVATI, up: 0, thud: 'maddalam', wet: .34, gain: 2, form: 'IABPQ', // seven beats: three, two and two
+    mix: { flute: [1.1, 0], kuzhal: [.8, .1], edakka: [.5, .3], tanpura: [.36, 0], chengila: [.22, -.3], chenda: [.62, -.3], low: [.85, -.2], maddalam: [.66, .2], toppi: [.42, .25], ilathalam: [.2, 0] },
+    phrases: { I: { bars: 1 },
+      A: { flute: "5 _ _ _ ~6 _ 7 _ _ _ '6 _ _ _ | ~7 _ _ 8 7 _ 6 _ '5 _ _ _ . . | 4 _ 5 _ 6 _ ^7 _ _ _ 6 7 6 _ | ~5 _ _ _ _ _ _ _ _ _ . . . .", edakka: '. . . . . . . . . . . . 1 2 | . . . . . . . . . . 3 2 1 2 | . . . . . . . . . . . . . . | . . . . 0 1 2 1 2 3 2 1 0 .' },
+      B: { flute: "8 _ _ _ 7 _ ~8 _ _ _ _ _ 7 _ | ^9 _ _ _ 8 _ 7 _ '8 _ _ _ . . | 8 _ 9 _ ~10 _ _ _ 9 _ 8 _ 7 _ | '8 _ 7 _ 6 _ ~5 _ _ _ _ _ . .", edakka: '3 . . 2 3 . 3 . . 2 3 . 2 . | 4 . . 4 3 . 2 . 3 . 3 2 3 . | 3 . 4 . 5 . 5 5 4 . 3 . 2 . | 3 . 2 . 1 . 0 . 0 1 2 1 0 .' },
+      P: { kuzhal: "~5 _ 5 _ 6 _ '7 _ _ _ 6 _ 5 _ | 7 _ 7 _ 8 _ '7 _ _ _ 6 _ 5 _ | 8 _ 8 _ 7 _ 8 _ ^9 _ 8 _ 7 _ | '8 _ 7 _ 6 _ ~5 _ _ _ _ _ . ." }, Q: { kuzhal: "~8 _ _ _ _ _ '9 _ _ _ 8 _ _ _ | ~8 _ _ _ 7 _ 8 _ 7 _ 6 _ 5 _ | ~8 _ _ _ _ _ '9 _ _ _ 8 _ 7 _ | 6 _ 7 _ 6 _ ~5 _ _ _ _ _ . ." } },
+    band(p, hit, k, ph) { [[0, -2], [3, 5], [6, 5], [10, 0]].forEach(([s, n]) => p('tanpura', s, n, ph > 'M' ? .5 : 1)); if (ph === 'I') { hit('chengila', 0, 1); hit('chengila', 6, .6); [0, 0, 1, 2, 1, 2, 3, 2].forEach((n, i) => p('edakka', 6 + i, n, .5 + i*.05)); return }
+      if (ph < 'M') { for (const s of [0, 6, 10]) hit('chengila', s, s ? .6 : 1); if (ph === 'B') { hit('maddalam', 0, .7); hit('toppi', 6, .6); hit('toppi', 10, .6) } return }
+      const fast = ph === 'Q', end = k === 3; for (const s of [0, 6, 10]) hit('maddalam', s, s ? .7 : 1); for (const s of [2, 4, 8, 12, 13]) hit('toppi', s, s % 4 ? .5 : .8); for (let s = 0; s < 14; s += fast ? 1 : 2) hit('ilathalam', s, s === 0 || s === 6 || s === 10 ? 1 : .5);
+      for (let s = 0; s < 14; s += fast ? .5 : 1) { const big = s === 0 || s === 6 || s === 10; if (!fast && s % 2 && !end) continue; hit('chenda', s, big ? 1 : s % 1 ? .3 : .5) } for (const s of fast ? [0, 3, 6, 8, 10, 12] : [0, 6, 10]) hit('low', s, s ? .7 : 1) } },
+
+  shuimo: { step: .42, steps: 8, root: 56, scale: YU, hit: 'zheng', keys: YU, up: 12, thud: 'block', wet: .46, gain: 2.4, form: 'IABACB', // the zither's own sweeps are in this key
+    mix: { zheng: [.95, -.2], sweepup: [.9, -.2], sweepdown: [.34, -.2], xiao: [.72, .15], erhu: [.85, .25], yangqin: [.4, -.4], block: [.5, .4] },
+    phrases: { I: { bars: 1 },
+      A: { zheng: "5 _ 7 _ ~8 _ _ _ | 7 6 5 _ ~3 _ _ _ | 5 _ 6 7 ^8 _ _ _ | '7 _ _ _ . . . .", xiao: '. . . . . . . . | . . . . . . . . | . . . . 8 _ _ _ | _ _ 7 _ _ _ . .' },
+      B: { xiao: "10 _ _ 9 '8 _ _ _ | 7 _ 8 _ _ _ 6 5 | ~7 _ _ _ '6 _ 5 _ | ~3 _ _ _ _ _ . .", zheng: '. . 10 9 8 . 8 9 | 7 . 8 . 10 . 6 5 | 7 . 8 7 6 . 5 . | ~3 _ _ _ 5 _ 3 _' },
+      C: { erhu: "5 _ _ 6 ~8 _ _ _ | 10 _ 9 8 ~7 _ _ _ | '8 _ _ 7 6 _ 5 _ | ~5 _ _ _ _ _ . .", yangqin: '*5 _ _ _ *3 _ _ _ | *5 _ _ _ *2 _ _ _ | *3 _ _ _ *1 _ _ _ | *0 _ _ _ _ _ . .' } },
+    band(p, hit, k, ph) { if (ph === 'I') { hit('sweepdown', 0, 1); return } p('zheng', 0, [-5, -2, -4, -5][k], .75); p('zheng', 1, [0, 2, 1, 0][k], .42); if (ph !== 'B') p('zheng', 3, [2, 3, 3, 2][k], .36); if (k === 3 && ph !== 'C') hit(ph === 'A' ? 'sweepup' : 'sweepdown', 4, .7); if (ph === 'C') { p('zheng', 5, [3, 5, 3, 3][k], .34); p('zheng', 6, [5, 7, 5, 5][k], .34) } if (k % 2 === 0) hit('block', 0, .6); if (ph !== 'A' && k === 1) { hit('block', 6, .4); hit('block', 7, .25) } } },
+
+  gothic: { step: .21, steps: 6, root: 50, scale: DORIAN, hit: 'harp', keys: [0, 3, 5, 7, 10], up: 12, thud: 'tabor', wet: .56, gain: 1.75, form: 'IabcdefV',
+    mix: { vielle: [1, .2], recorder: [.75, -.25], psaltery: [.7, .4], harp: [.7, -.3], organ: [.28, 0], choir: [.56, 0], tabor: [.42, .1, .9], bell: [.38, 0] },
+    phrases: { I: { bars: 2 }, a: { vielle: VERSE[0] + OPEN }, b: { vielle: VERSE[0] + SHUT, recorder: VERSE[0] + SHUT }, c: { recorder: VERSE[1] + OPEN, psaltery: '11 . . 11 . . | 11 . 9 7 . . | 9 . . 11 . . | 11 . 10 9 . . | 8 . . 10 . . | 8 . . . . .' }, d: { recorder: VERSE[1] + SHUT, vielle: VERSE[1] + SHUT },
+      e: { psaltery: VERSE[2] + OPEN, vielle: '7 _ _ _ _ _ | 5 _ _ 4 _ _ | 4 _ _ _ _ _ | 3 _ _ 5 _ _ | 4 _ _ 3 _ _ | 4 _ _ _ _ .' }, f: { psaltery: VERSE[2] + SHUT, recorder: VERSE[2] + SHUT, vielle: '7 _ _ _ _ _ | 5 _ _ 4 _ _ | 4 _ _ _ _ _ | 3 _ _ 5 _ _ | 4 _ _ 3 _ _ | 7 _ _ _ _ .' },
+      V: { choir: '7 _ _ _ _ _ | 8 _ _ 9 _ _ | 8 _ _ _ _ _ | 6 _ _ _ _ _ | 7 _ _ 8 _ _ | 7 _ _ _ _ _', choir2: '4 _ _ _ _ _ | 5 _ _ 6 _ _ | 5 _ _ _ _ _ | 3 _ _ _ _ _ | 4 _ _ 5 _ _ | 4 _ _ _ _ _' } },
+    band(p, hit, k, ph) { if (k % 2 === 0) for (const [n, v] of [[0, 1], [4, .7], [7, .5]]) p('organ', 0, n, ph === 'V' ? v*.8 : v, 12.2); if (k === 0 && ph !== 'I') hit('bell', 0, ph === 'V' || ph === 'a' ? 1 : .45); if (ph === 'I') { [0, 4, 7, 9, 11, 14].forEach((n, i) => k && p('harp', i, n, .6)); return }
+      const c = [0, 0, 0, 0, -1, 0][k]; if (ph === 'V') { [0, 4, 7, 9, 7, 4].forEach((n, s) => p('harp', s, c + n, s ? .5 : .7)); return } p('harp', 0, c, .85); p('harp', 0, c + 4, .5); if (ph > 'b') { p('harp', 3, c + 7, .5); p('harp', 5, c + 4, .4) }
+      if (ph > 'a') { hit('tabor', 0, .9); hit('tabor', 3, .5); if (ph > 'c') hit('tabor', 5, .4); if (k === 5) { hit('tabor', 4, .4); hit('tabor', 5, .5) } } } },
+
+  ndebele: { step: .25, steps: 8, root: 55, scale: MAJOR, hit: 'guitar', keys: FIVE, up: 12, thud: 'drum', wet: .18, gain: 1.2, form: 'IABDAB',
+    mix: { guitar: [.8, -.25], bass: [.8, 0], voices: [.44, .1], caller: [.75, 0], concertina: [.85, .35], claps: [.5, .2], rattles: [.17, -.45], clappers: [.2, .45], drum: [.44, 0, 1.07], drumhigh: [.28, .1, 1.195] },
+    phrases: { I: { bars: 4 },
+      A: { caller: '9 _ 9 8 7 _ _ . | . . . . . . . . | 9 _ 9 8 _ 7 5 _ | . . . . . . . .', voices: '. . . . . . . . | 10 _ 10 9 10 _ _ . | . . . . . . . . | 8 _ 8 9 8 _ _ .', voices2: '. . . . . . . . | 7 _ 7 7 7 _ _ . | . . . . . . . . | 6 _ 6 6 6 _ _ .', voices3: '. . . . . . . . | 5 _ 5 5 5 _ _ . | . . . . . . . . | 4 _ 4 4 4 _ _ .' },
+      B: { caller: '11 _ _ 9 _ 7 _ . | . . . . . . 9 10 | 11 _ 12 11 9 _ 7 . | . . . . . . . .', voices: '. . . . 9 _ 9 _ | 10 _ _ 10 9 _ 10 . | . . . . 9 _ 9 _ | 8 _ 9 8 _ _ _ .', voices2: '. . . . 7 _ 7 _ | 7 _ _ 7 7 _ 7 . | . . . . 7 _ 7 _ | 6 _ 6 6 _ _ _ .', voices3: '. . . . 4 _ 4 _ | 5 _ _ 5 5 _ 5 . | . . . . 4 _ 4 _ | 4 _ 4 4 _ _ _ .', concertina: '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 11 9 8 7' },
+      D: { concertina: "'9 _ 9 10 9 _ 7 . | '10 _ 10 12 10 _ 7 . | '9 _ 9 11 9 _ 7 . | '8 _ 8 9 8 _ _ .", voices: '7 . . . 7 . . . | 7 . . . 7 . . . | 7 . . . 7 . . . | 6 . . . 6 _ _ .', voices2: '4 . . . 4 . . . | 5 . . . 5 . . . | 4 . . . 4 . . . | 4 . . . 4 _ _ .' } },
+    band(p, hit, k, ph) { const c = [[0, 2, 4], [3, 5, 7], [0, 2, 4], [4, 6, 8]][k]; [0, 2, 8, 2, 7, 2, 8, 1].forEach((n, s) => p('guitar', s, n > 6 ? c[n - 7] + 7 : c[n], s % 4 ? .55 : .8)); [[0, 0], [3, 0], [4, 2], [6, 0]].forEach(([s, n]) => p('bass', s, (k === 1 && n ? 0 : c[n]) - 14, s ? .65 : 1, 1.8));
+      if (ph === 'I') { if (k > 1) for (let s = 0; s < 8; s++) hit('rattles', s, s % 2 ? .5 : 1); return } for (let s = 0; s < 8; s++) hit('rattles', s, s % 2 ? .5 : 1); hit('claps', 2, .9); hit('claps', 6, 1); if (ph !== 'A') for (const s of [0, 3, 6]) hit('clappers', s, .8); if (ph === 'D') { hit('claps', 3, .6); hit('claps', 7, .6) }
+      hit('drum', 0, 1); hit('drum', 4, .8); for (const s of ph === 'D' ? [2, 3, 6, 7, 7.5] : [3, 7]) hit('drumhigh', s, .7) } },
+
+  tenango: { step: .19, steps: 6, root: 55, scale: MAJOR, hit: 'jarana', keys: FIVE, up: 12, thud: 'heel', wet: .18, gain: 1.75, form: 'IABZAB',
+    mix: { violin: [.7, .15], jarana: [.42, .4], huapanguera: [.72, -.35], heel: [.66, 0, .93], toe: [.56, .1, .93], azote: [.24, .4] },
+    phrases: { I: { bars: 4, violin: '. . . . . . | . . . . . . | 4 5 6 7 8 9 | 10 _ 8 6 _ .' },
+      A: { violin: "'9 _ 10 11 _ 9 | 7 _ 9 11 _ _ | '10 _ 8 6 _ 8 | 10 _ _ 11 _ . | 11 10 9 8 _ 10 | 8 _ 6 4 _ 6 | 7 _ 9 '8 _ 7 | ~7 _ _ _ _ ." }, B: { violin: "~14 _ _ 13 12 11 | '12 _ 11 9 _ _ | 10 11 10 8 _ 6 | 8 _ _ 10 _ _ | ~13 _ 12 11 _ 10 | 8 9 10 11 10 8 | 9 _ 8 7 _ 9 | ~7 _ _ _ _ .", violin2: '11 _ _ _ _ _ | 9 _ _ 7 _ _ | 8 _ _ 6 _ _ | 6 _ _ 8 _ _ | 10 _ _ 8 _ _ | 6 _ _ 8 _ _ | 7 _ _ 4 _ _ | 2 _ _ _ _ .' },
+      Z: { huapanguera: '0 . 2 4 . 2 | 0 . 2 4 5 4 | 3 . 1 -1 . 1 | 3 . 4 3 1 -1 | 3 4 3 1 . 3 | 1 . -1 -3 . -1 | 0 . 2 1 . 0 | 0 _ _ _ _ .', violin: '. . . . . . | . . . 11 9 7 | . . . . . . | . . . 10 8 6 | . . . . . . | . . . 8 9 10 | 11 _ 9 8 _ 6 | 7 _ _ _ _ .' } },
+    band(p, hit, k, ph, bars) { const home = bars === 4 ? k < 2 : k < 2 || k > 5, c = home ? [0, 2, 4, 7, 9] : [1, 3, 4, 6, 8], strum = (s, v, up) => (up ? c.slice().reverse() : c).forEach((n, i) => p('jarana', s + i*.055, n, v*(1 - i*.06), 1.5));
+      strum(0, .8); strum(2, .5, true); hit('azote', 3, 1); strum(4, .7); strum(5, .45, true); if (ph !== 'Z') { const lo = home ? [-7, -3, 0] : [-3, 1, -3]; (k % 2 ? [0, 2, 4] : [0, 3]).forEach((s, i) => p('huapanguera', s, lo[i], s ? .8 : 1, 2)) } // three beats against two
+      if (ph === 'I' || ph === 'Z') beat(hit, { h: 'heel', t: 'toe' }, bars === 4 && k < 2 ? 'h . . h . .' : k === bars - 1 ? 'H . H . H .' : ['H . t h t h', 'H t h . h t'][k % 2], .65) } }
 };
-for (const id in SONGS) { const s = SONGS[id]; for (const k in s.phrases) s.phrases[k] = read(s.phrases[k]) }
+for (const s of Object.values(SONGS)) { s.bars = {}; for (const [ph, lines] of Object.entries(s.phrases)) { const n = lines.bars || Math.max(...Object.values(lines).map(size))/s.steps; delete lines.bars; for (const k in lines) lines[k] = read(lines[k]); s.bars[ph] = n } s.order = [...s.form].flatMap(ph => Array.from({ length: s.bars[ph] }, (_, k) => [ph, k])) }
+
+/* ---------- fetching the sounds ---------- */
+const packs = {}, waiting = {};
+window.SOUNDS = (id, notes, data) => { packs[id] = { notes, data } };
+function load(id) { // each style's file is a script, so it works from the offline copy too
+  if (packs[id]) return Promise.resolve(packs[id]);
+  return waiting[id] = waiting[id] || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'sounds/' + id + '.js'; s.onload = () => { s.remove(); delete waiting[id]; packs[id] ? ok(packs[id]) : no() }; s.onerror = () => { s.remove(); delete waiting[id]; no() }; document.head.appendChild(s) });
+}
 
 /* ---------- the player ---------- */
-return function (ac, out) {
-  const kit = {}, hall = ac.createConvolver(), tail = ac.createBuffer(2, ac.sampleRate*1.2 | 0, ac.sampleRate), R = chance(99);
-  for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp += ((R()*2 - 1) - lp)*(.6 - .45*i/d.length); d[i] = lp*Math.pow(1 - i/d.length, 3) } } hall.buffer = tail;
+function Player(ac, out) {
+  const kit = {}, hall = ac.createConvolver(), tail = ac.createBuffer(2, ac.sampleRate*1.6 | 0, ac.sampleRate), still = !!ac.startRendering;
+  for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let lp = 0; for (let i = 0; i < d.length; i++) { lp += ((Math.random()*2 - 1) - lp)*(.6 - .48*i/d.length); d[i] = lp*Math.pow(1 - i/d.length, 3.2) } } hall.buffer = tail;
   const tunes = ac.createGain(), fx = ac.createGain(), send = ac.createGain(), LOUD = .62; tunes.gain.value = LOUD; tunes.connect(out); fx.connect(out); hall.connect(out); send.connect(hall); fx.connect(send); tunes.connect(send);
-  let id = null, song = null, ready = null, on = false, low = false, bus = null, at = 0, n = 0, timer = 0, turn = 0;
-  const hz = (midi, scale, k) => 440*Math.pow(2, (midi - 69 + scale[(k % scale.length + scale.length) % scale.length] + 12*Math.floor(k/scale.length))/12);
-  function sound(inst, f, t, vol, len, bend, to) {
-    const s = ac.createBufferSource(), g = ac.createGain(), rate = f ? f/inst.f : 1; s.buffer = inst.b; s.playbackRate.setValueAtTime(bend ? rate*.89 : rate, t); if (bend) s.playbackRate.linearRampToValueAtTime(rate, t + .13);
-    g.gain.setValueAtTime(vol, t); if (len) g.gain.setTargetAtTime(0, t + len, .07); s.connect(g); g.connect(to); s.start(t); if (len) s.stop(t + len + .5);
+  let id = null, song = null, ready = null, on = false, low = false, bus = null, desk = {}, at = 0, n = 0, timer = 0, turn = 0;
+  const midi = (root, scale, k) => root + scale[(k % scale.length + scale.length) % scale.length] + 12*Math.floor(k/scale.length), hz = (root, scale, k) => 440*Math.pow(2, (midi(root, scale, k) - 69)/12);
+  async function open(which) { // unpack a style's sounds; only the last two styles are kept, to go easy on memory
+    if (kit[which]) return kit[which]; const pack = await load(which), raw = atob(pack.data), bytes = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const b = await new Promise((ok, no) => { const r = ac.decodeAudioData(bytes.buffer, ok, no); if (r && r.catch) r.catch(no) }), d = b.getChannelData(0); let i = 0; while (i < b.sampleRate*.5 && Math.abs(d[i]) < .4) i++;
+    if (i >= b.sampleRate*.5) throw 0; const shift = i/b.sampleRate - .12; // a blip at .12 s shows how far this phone's decoder moved everything
+    delete packs[which]; const keep = Object.keys(kit).filter(k => k !== id); while (keep.length > 1) delete kit[keep.shift()];
+    return kit[which] = { b, notes: pack.notes, shift };
   }
-  function build(which, done) { // one instrument at a time, so the game never stutters
-    if (kit[which]) return done(); const made = {}, todo = Object.entries(SONGS[which].make);
-    (function next() { const e = todo.shift(); if (!e) { kit[which] = made; return done() } const v = e[1](), b = ac.createBuffer(1, v.d.length, RATE); b.copyToChannel(v.d, 0); made[e[0]] = { b, f: v.f }; ac.startRendering ? next() : setTimeout(next, 12) })();
+  let last = null;
+  function sound(name, note, t, vol, len, how, next, to) { // note: null for a plain hit
+    const all = ready.notes[name], pick = note === null ? all[all.length > 1 && all[0] === last ? 1 + Math.floor(Math.random()*(all.length - 1)) : 0] : all.reduce((a, z) => Math.abs(z[0] - note) < Math.abs(a[0] - note) ? z : a); if (note === null) last = pick;
+    const [own, from, dur, a, z] = pick, s = ac.createBufferSource(), g = ac.createGain(), start = from + ready.shift, rate = m => Math.pow(2, (m - own)/12), r = s.playbackRate, held = a !== undefined; s.buffer = ready.b; if (held && !len) len = .8;
+    if (note !== null) { const R = rate(note); r.setValueAtTime(R, t);
+      if (how === '~') { r.setValueAtTime(rate(next[0]), t); r.setValueAtTime(rate(next[0]), t + .05); r.linearRampToValueAtTime(R, t + .15) } else if (how === "'") { r.setValueAtTime(rate(next[1]), t); r.setValueAtTime(rate(next[1]), t + .06); r.linearRampToValueAtTime(R, t + .085) }
+      else if (how === '^') { const top = rate(note + (next[1] - note)*.5), k = Math.min(3, Math.floor((len || .7)/.24)); r.setValueAtTime(R, t + .1); for (let i = 0; i < k; i++) { r.linearRampToValueAtTime(top, t + .17 + i*.23); r.linearRampToValueAtTime(R, t + .3 + i*.23) } } } else r.setValueAtTime((song.mix[name][2] || 1)*(.99 + Math.random()*.02), t);
+    if (held) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03) } else g.gain.setValueAtTime(vol, t); if (len) g.gain.setTargetAtTime(0, t + len, held ? .06 : .09); s.connect(g); g.connect(to);
+    if (held) { s.loop = true; s.loopStart = start + a; s.loopEnd = start + z; s.start(t, start) } else s.start(t, start, dur); if (len) s.stop(t + len + .6);
   }
+  function strip(name) { if (desk[name]) return desk[name]; const [vol, side] = song.mix[name], g = ac.createGain(); g.gain.value = vol*song.gain; if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = side; g.connect(p); p.connect(bus) } else g.connect(bus); return desk[name] = g }
   function play(b) { // write out one bar
-    const per = song.bars, ph = song.form[Math.floor(b/per) % song.form.length], k = b % per, solo = ph === '-', tuned = name => !/^(T|t|n|d|soft|kick|brush|chenda|wood|low|tabor|rattle|clap|drum|heel|slap)$/.test(name);
-    const p = (name, s, note, vol, len, bend) => sound(ready[name], tuned(name) ? hz(song.root, song.scale, note) : 0, Math.max(ac.currentTime, at + s*song.step + (ac.startRendering ? 0 : Math.random()*.008)), vol*song.gain*(.92 + Math.random()*.16), len ? len*song.step : 0, bend, bus);
-    song.band(p, b, solo, k, ph);
-    if (!solo) for (const m of song.phrases[ph]) if (Math.floor(m.s/song.steps) === k) { const held = /flute|xiao|violin|vielle|voice|whistle/.test(song.lead[0]), len = held ? m.len*.94 : 0; p(song.lead[0], m.s % song.steps, m.n, song.lead[1], len, m.bend); const u = song.under && song.under[ph]; if (u) p(song.lead[0], m.s % song.steps, m.n + u, song.lead[1]*.7, len) }
+    const [ph, k] = song.order[b % song.order.length], S = song.step, when = s => Math.max(ac.currentTime, at + s*S + (still ? 0 : Math.random()*.007)), touch = () => .9 + Math.random()*.2;
+    const hit = (name, s, vol) => sound(name, null, when(s), vol*touch(), 0, '', null, strip(name));
+    const p = (name, s, note, vol, len, how, room) => { const m = midi(song.root, song.scale, note), next = [midi(song.root, song.scale, note - 1), midi(song.root, song.scale, note + 1)]; if (how !== '*') return sound(name, m, when(s), vol*touch(), len ? len*S : 0, how, next, strip(name)); const gap = .095, many = Math.max(2, Math.round((room || len || 2)*S/gap)); for (let i = 0; i < many; i++) sound(name, m, when(s) + i*gap, vol*touch()*(.45 + .4*Math.sin(Math.PI*(i + .5)/many)), 0, '', next, strip(name)) };
+    song.band(p, hit, k, ph, song.bars[ph]);
+    for (const [name, line] of Object.entries(song.phrases[ph])) for (const m of line) if (Math.floor(m.s/song.steps) === k) { const inst = name.replace(/\d$/, ''), held = ready.notes[inst][0].length > 3; p(inst, m.s % song.steps, m.n, m.s % song.steps ? .9 : 1, held || m.how === '^' || m.how === '*' ? m.len*(held ? .95 : 1) + (held ? 0 : 3) : 0, m.how, m.len) }
   }
   function fill(ahead) { if (!on || !ready) return; const now = ac.currentTime; if (at < now - .5) at = now + .1; while (at < now + ahead) { play(n++); at += song.step*song.steps } }
-  function stop() { if (bus) { const old = bus; old.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => old.disconnect(), 1500); bus = null } clearInterval(timer); timer = 0 }
-  function begin() { stop(); if (!on || !ready) return; bus = ac.createGain(); bus.connect(tunes); at = ac.currentTime + .25; n = 0; fill(.7); if (!ac.startRendering) timer = setInterval(() => fill(.7), 150) }
+  function stop() { if (bus) { const old = bus; old.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => old.disconnect(), 1500); bus = null; desk = {} } clearInterval(timer); timer = 0 }
+  function begin() { stop(); if (!on || !ready) return; bus = ac.createGain(); bus.connect(tunes); at = ac.currentTime + .25; n = 0; fill(.7); if (!still) timer = setInterval(() => fill(.7), 150) }
+  function ping(f, t, vol) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .5); o.connect(g); g.connect(fx); o.start(t); o.stop(t + .55) } // stands in until the sounds are unpacked
   return {
     songs: SONGS, fill, kit, hz,
-    style(which) { if (which === id) return; id = which; const mine = ++turn; stop(); ready = null; build(which, () => { if (mine !== turn) return; song = SONGS[which]; ready = kit[which]; send.gain.setTargetAtTime(song.wet, ac.currentTime, .05); begin() }) },
+    style(which) { if (which === id && (ready || waiting[which])) return; id = which; const mine = ++turn; stop(); ready = null; song = SONGS[which]; return open(which).then(k => { if (mine !== turn) return; ready = k; send.gain.setTargetAtTime(song.wet, ac.currentTime, .05); begin() }).catch(() => { if (mine !== turn) return; id = null; if (!still) setTimeout(() => { if (mine === turn) this.style(which) }, 5000) }) },
     play(yes) { if (on === yes) return; on = yes; yes ? begin() : stop() },
     duck(yes) { if (low === yes) return; low = yes; tunes.gain.setTargetAtTime(yes ? LOUD*.4 : LOUD, ac.currentTime, .15) },
-    chime(step, vol, delay) { if (ready) sound(ready[song.hit], hz(song.root + (song.up || 0), song.keys, step), ac.currentTime + (delay || 0), vol*.62, 0, false, fx) },
-    thump(hard, delay) { if (ready) sound(ready[song.thud], 0, ac.currentTime + (delay || 0), hard*.42, 0, false, fx) }
+    chime(step, vol, delay) { if (!song) return; const t = ac.currentTime + (delay || 0), root = song.root + song.up; ready ? sound(song.hit, midi(root, song.keys, step), t, vol*1.4, 0, '', null, fx) : ping(hz(root, song.keys, step), t, vol*.3) },
+    thump(hard, delay) { if (ready) sound(song.thud, null, ac.currentTime + (delay || 0), hard*.5, .3, '', null, fx) }
   };
-};
+}
+Player.songs = SONGS; Player.load = id => load(id).catch(() => {});
+return Player;
 })();
