@@ -90,6 +90,8 @@ main{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:cente
 // World units: the crate is W wide and H tall. H is picked per game to suit the screen.
 const W = 400, T = 14, LINE = 118, ROPE = 16, DROPY = 66;
 const G = 1900, SUB = 10, ITER = 3, DT = 1 / 60, MU = .32, MUW = .55;
+// bounce of a hard landing, the speed it starts at, the most speed a pushed-apart pair may gain, and how close twins must be to merge
+const BOUNCE = .2, BOUNCE_AT = 160, SHOVE = 90, REACH = 2.5, SHAKE_TIME = .7;
 const INK = '#4a2b3a', PAPER = '#fffaf0', TAU = Math.PI * 2;
 const FONT = '"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif';
 const FULL_AFTER = 3, MAX_SHAKES = 3;
@@ -127,7 +129,7 @@ let maxTier = +store.get('fc.max') || 0, roundMax = 0, roundCombo = 0;
 let cur = 0, next = 0, bag = [], shakes = 1;
 let aimX = W / 2, aimShow = W / 2, pointer = null, queued = null, cool = 0, holdPop = 1;
 let danger = 0, culprit = null, over = false, overT = 0, paused = false, touched = false;
-let clock = 0, lastMerge = -9, combo = 0, quake = 0, uid = 0;
+let clock = 0, lastMerge = -9, combo = 0, quake = 0, shaking = 0, uid = 0;
 let muted = store.get('fc.mute') === '1';
 
 /* ============================== fruit art ==============================
@@ -148,11 +150,11 @@ const PATH = [
   g => shape(g, [0,-86, 34,-112, 104,-88, 100,2, 98,64, 48,100, 0,100, -48,100, -98,64, -100,2, -104,-88, -34,-112, 0,-86]),
   g => shape(g, [0,-108, 14,-100, 26,-99, 40,-94, 82,-78, 102,-38, 100,4, 98,62, 54,101, 0,101, -54,101, -98,62, -100,4, -102,-38, -82,-78, -40,-94, -26,-99, -14,-100, 0,-108]),
   g => shape(g, [-6,-90, 28,-110, 104,-84, 101,4, 99,64, 50,101, 0,101, -52,101, -101,60, -101,0, -101,-72, -42,-110, -6,-90]),
-  g => shape(g, [-116,0, -102,-12, -94,-26, -84,-46, -62,-86, -30,-97, 0,-97, 30,-97, 62,-86, 84,-46, 94,-26, 102,-12, 116,0, 102,12, 94,26, 84,46, 62,86, 30,97, 0,97, -30,97, -62,86, -84,46, -94,26, -102,12, -116,0]),
+  g => shape(g, [-110,0, -103,-10, -98,-22, -90,-42, -70,-84, -34,-99, 0,-99, 34,-99, 70,-84, 90,-42, 98,-22, 103,-10, 110,0, 103,10, 98,22, 90,42, 70,84, 34,99, 0,99, -34,99, -70,84, -90,42, -98,22, -103,10, -110,0]),
   round,
-  g => shape(g, [14,-99, 74,-100, 106,-46, 101,12, 96,72, 48,103, -6,101, -64,98, -106,52, -99,-8, -92,-66, -48,-98, 14,-99]),
+  g => shape(g, [12,-100, 68,-100, 103,-48, 100,8, 97,66, 48,102, -4,100, -60,98, -104,52, -99,-6, -94,-64, -46,-100, 12,-100]),
   round, round,
-  g => { g.beginPath(); g.ellipse(0, 3, 103, 95, 0, 0, TAU) }
+  g => { g.beginPath(); g.ellipse(0, 0, 101.5, 98.5, 0, 0, TAU) }
 ];
 const UNDER = {
   8(g, lw, f) { // leafy scales around the rim, sweeping upward
@@ -173,7 +175,7 @@ const DETAIL = { // clipped to the fruit
     for (const a of [-4,10,24,38,52,66,80,94,108,122,136,150,164,178]) { const t = a*Math.PI/180, r1 = 92, r2 = a % 4 ? 72 : 64; curve(g, [Math.cos(t)*r1, Math.sin(t)*r1, Math.cos(t+.1)*82, Math.sin(t+.1)*82, Math.cos(t+.06)*r2, Math.sin(t+.06)*r2], f.a, lw*1.2) }
   },
   8(g, lw, f) { for (const [x, y, s] of [[0,-76,1],[-58,-54,1],[58,-54,1],[-78,22,1],[78,22,1],[-44,70,1],[44,70,1],[0,84,1]]) { curve(g, [x-11, y-5, x, y+13*s, x+11, y-5], f.a, lw*1.4) } },
-  9(g, lw, f) { g.strokeStyle = f.a; g.lineWidth = lw*1.3; for (const k of [36, 74]) { g.beginPath(); g.ellipse(0, 3, k, 100, 0, 0, TAU); g.stroke() } }
+  9(g, lw, f) { g.strokeStyle = f.a; g.lineWidth = lw*1.3; for (const k of [36, 74]) { g.beginPath(); g.ellipse(0, 0, k, 102, 0, 0, TAU); g.stroke() } }
 };
 const OVER = {
   0(g, lw, f) { shape(g, [-30,-76, -32,-86, -30,-96, -28,-106, -20,-102, -14,-98, -11,-92, -8,-98, -4,-106, 0,-112, 4,-106, 8,-98, 11,-92, 14,-98, 20,-102, 28,-106, 30,-96, 32,-86, 30,-76, 14,-64, -14,-64, -30,-76]); fillLine(g, f.a, f.l, lw) },
@@ -188,7 +190,7 @@ const OVER = {
     g.beginPath(); g.ellipse(0, -80, 58, 17, 0, 0, TAU); fillLine(g, '#fff8ea', f.l, lw);
     g.beginPath(); g.ellipse(0, -77, 42, 10, 0, 0, TAU); g.fillStyle = '#cfeaf2'; g.fill();
     g.beginPath(); g.moveTo(16, -80); g.lineTo(22, -96); g.strokeStyle = '#ff7a66'; g.lineWidth = 13; g.lineCap = 'butt'; g.stroke(); g.lineCap = 'round' },
-  9(g, lw) { shape(g, [-14,-88, -10,-104, -12,-116, -20,-128, -8,-134, 6,-134, 12,-130, 8,-114, 12,-102, 18,-88, 8,-82, -6,-82, -14,-88]); fillLine(g, '#8aa544', '#46602a', lw);
+  9(g, lw) { shape(g, [-14,-94, -10,-108, -12,-118, -20,-130, -8,-136, 6,-136, 12,-132, 8,-118, 12,-107, 18,-94, 8,-88, -6,-88, -14,-94]); fillLine(g, '#8aa544', '#46602a', lw);
     g.beginPath(); g.moveTo(14, -98); g.bezierCurveTo(44, -126, 66, -112, 54, -100); g.bezierCurveTo(44, -92, 38, -110, 56, -116); g.strokeStyle = '#46602a'; g.lineWidth = lw*1.1; g.stroke(); leaf(g, -10, -96, 52, Math.PI + .35, lw) }
 };
 function drawBodyArt(g, t) {
@@ -306,6 +308,7 @@ let ac = null, master = null, lastLand = 0;
 function audioInit() {
   if (muted) return;
   try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // play alongside the person's own music
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; const c = ac.createDynamicsCompressor(); master.connect(c); c.connect(ac.destination) }
     if (ac.state !== 'running') ac.resume().catch(() => {}); // iOS parks audio after calls and app switches
   } catch (e) {}
@@ -333,7 +336,7 @@ function buzz(p) { try { navigator.vibrate && navigator.vibrate(p) } catch (e) {
 /* ============================== rules ============================== */
 // A shuffled bag rather than pure chance, so there are no long unlucky droughts.
 function draw1() { if (!bag.length) { bag = BAG.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random()*(i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]] } } return bag.pop() }
-function body(t, x, y, a) { return { id: uid++, t, x, y, px: x, py: y, ox: x, oy: y, a: a ?? (Math.random() - .5)*.4, oa: a ?? 0, w: 0, r: F[t].r, age: 0, dead: false, sq: 0, sqv: 0, sqa: 0, bz: 0, bzv: 0, blink: 1 + Math.random()*5, joy: 0, high: 0, fvx: 0, fvy: 0 } }
+function body(t, x, y, a) { return { id: uid++, t, x, y, px: x, py: y, ox: x, oy: y, a: a ?? (Math.random() - .5)*.4, oa: a ?? 0, w: 0, r: F[t].r, age: 0, dead: false, sq: 0, sqv: 0, sqa: 0, bz: 0, bzv: 0, blink: 1 + Math.random()*5, joy: 0, high: 0, fvx: 0, fvy: 0, ux: 0, uy: 0 } }
 function setScore(bump) {
   $('score').textContent = score;
   if (score > best) { best = score; store.set('fc.best', best); if (startBest > 0 && !passedBest) { passedBest = true; pop(W/2, LINE + 40, 'New best!', 30, '#ffe052'); if (bump) sfx.big() } }
@@ -345,7 +348,7 @@ function pickHeight() { const a = stage.clientWidth - 12, b = stage.clientHeight
 function newGame() {
   bodies = []; born = []; drops = []; bursts = []; ghosts = []; pops = []; bag = [];
   score = roundMax = roundCombo = 0; startBest = best; passedBest = false; shakes = 1; cur = Math.random()*3 | 0; next = draw1();
-  cool = danger = overT = combo = holdPop = 0; culprit = queued = null; over = false; H = pickHeight();
+  cool = danger = overT = combo = holdPop = 0; culprit = queued = null; shaking = 0; over = false; H = pickHeight();
   setScore(); setShakes(); fit(); save();
 }
 function snap() { return { v: 3, b: bodies.map(b => [b.t, +b.x.toFixed(1), +b.y.toFixed(1), +b.a.toFixed(2)]), s: score, c: cur, n: next, o: over, m: roundMax, k: shakes, h: H, g: bag, sb: startBest, cb: roundCombo } }
@@ -362,14 +365,14 @@ function drop() {
   touched = true;
   if (cool > 0) { queued = aimX; return } // remember a quick second tap
   const r = F[cur].r, b = body(cur, clamp(aimX, r, W - r), DROPY, 0);
-  b.py -= 2; b.w = (Math.random() - .5)*2; bodies.push(b);
+  b.py -= 80*DT/SUB; b.w = (Math.random() - .5)*2; bodies.push(b);
   cur = next; next = draw1(); cool = .4; holdPop = 0; sfx.drop(); drawNext(); save();
 }
 function swap() { if (over || paused) return; [cur, next] = [next, cur]; holdPop = 0; sfx.swap(); drawNext(); save() }
 function shakeCrate() {
-  if (over || paused || !shakes || !bodies.length) return;
-  shakes--; setShakes(); quake = 16; sfx.shake(); buzz([30, 30, 30, 30, 50]);
-  const h = DT/SUB; for (const b of bodies) { const k = 1.15 - b.r/160; setV(b, (Math.random() - .5)*900*k, -(260 + Math.random()*420)*k, h); b.w += (Math.random() - .5)*14; b.high = 0; b.joy = .5 }
+  if (over || paused || !shakes || shaking > 0 || !bodies.length) return;
+  shakes--; setShakes(); shaking = SHAKE_TIME; sfx.shake(); buzz([30, 30, 30, 30, 50]);
+  for (const b of bodies) { b.joy = SHAKE_TIME; b.high = 0 }
   save();
 }
 function merge(a, b) {
@@ -385,7 +388,7 @@ function merge(a, b) {
     n.oa = n.a; n.px = x - ((a.x - a.px) + (b.x - b.px))/2; n.py = y - ((a.y - a.py) + (b.y - b.py))/2;
     n.r = Math.max(a.r, b.r); n.w = (a.w + b.w)/2; n.joy = .9; n.bzv = 6; born.push(n); score += p;
     splash(x, y, a.t, 6 + t*2, a.r); burst(x, y, F[t].r); pop(x, y, '+' + p, 18 + t*1.7);
-    if (combo >= 3) pop(x, y - F[t].r*.5 - 24, combo + ' in a row!', 22, '#ffe052');
+    if (combo >= 3) pops = pops.filter(p => !p.txt.endsWith('row!')), pop(x, y - F[t].r*.5 - 24, combo + ' in a row!', 22, '#ffe052');
     if (t > roundMax) roundMax = t;
     if (t > maxTier) { maxTier = t; store.set('fc.max', t); drawChain(); if (t >= 5) pop(W/2, LINE + 30, 'First ' + F[t].n.toLowerCase() + '!', 26, F[t].h) }
     if (t >= 7) { quake = 6; if (shakes < MAX_SHAKES) { shakes++; setShakes(); pop(x, y + 30, '+1 shake', 22, '#a5dcf5') } }
@@ -395,26 +398,49 @@ function merge(a, b) {
 }
 function splash(x, y, t, n, r) { for (let i = 0; i < n && drops.length < 160; i++) { const a = Math.random()*TAU, s = 110 + Math.random()*260, d = r*.6; drops.push({ x: x + Math.cos(a)*d, y: y + Math.sin(a)*d, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: .4 + Math.random()*.35, r: 2 + Math.random()*4, t }) } }
 function burst(x, y, r) { bursts.push({ x, y, r, life: .28, rot: Math.random() }) }
-function pop(x, y, txt, size, col) { pops.push({ x, y, txt, size, col: col || PAPER, life: 1 }) }
+function pop(x, y, txt, size, col) { if (pops.length > 7) pops.shift(); pops.push({ x, y, txt, size, col: col || PAPER, life: 1 }) }
 
 /* ============================== physics ==============================
    Position-based circles, ten substeps a frame, with friction that drives spin. */
 function setV(b, vx, vy, h) { b.px = b.x - vx*h; b.py = b.y - vy*h }
+// Fruit can overlap without having collided (one just grew, or a save was made with other sizes).
+// Slide it apart by moving its past along with it, so the push adds no speed.
+function slide(b, dx, dy) { b.x += dx; b.px += dx; b.y += dy; b.py += dy }
+function separate() {
+  for (let it = 0; it < 8; it++) {
+    let worst = 0;
+    for (let i = 0; i < bodies.length; i++) { const a = bodies[i];
+      for (let j = i + 1; j < bodies.length; j++) { const b = bodies[j], rr = a.r + b.r, dx = b.x - a.x, dy = b.y - a.y;
+        if (a.t === b.t || dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+        const d = Math.hypot(dx, dy) || .01, o = rr - d; if (o < .01) continue;
+        const ma = a.r*a.r, mb = b.r*b.r, m = ma + mb, nx = dx/d, ny = dy/d; worst = Math.max(worst, o);
+        slide(a, -nx*o*mb/m, -ny*o*mb/m); slide(b, nx*o*ma/m, ny*o*ma/m);
+      }
+      slide(a, clamp(a.x, a.r, W - a.r) - a.x, Math.min(a.y, H - a.r) - a.y);
+    }
+    if (worst < .05) break;
+  }
+}
+const shakePull = () => Math.sin(shaking/SHAKE_TIME*TAU*2.5)*7000;
 function step() {
-  const h = DT/SUB, gh = G*h*h, MAXV = 1500*h;
+  const h = DT/SUB, MAXV = 1500*h, grow = 1 - Math.pow(.75, 1/SUB);
   for (const b of bodies) { b.ox = b.x; b.oy = b.y; b.oa = b.a; b.fvx = (b.x - b.px)/h; b.fvy = (b.y - b.py)/h }
   for (let s = 0; s < SUB; s++) {
+    // a shake is the crate itself moving: fruit feels it as a sideways pull and lighter gravity
+    let gx = 0, gy = G*h*h; if (shaking > 0) { gx = shakePull()*h*h; gy *= Math.sin(shaking/SHAKE_TIME*Math.PI*6) > .2 ? -.9 : .8; shaking -= h }
+    let grew = false; for (const b of bodies) { const R = F[b.t]?.r ?? b.r; if (b.r !== R) { grew = true; b.r = Math.abs(R - b.r) < .05 ? R : b.r + (R - b.r)*grow } } // new fruit swells smoothly
+    if (grew || s === 0) separate();
     for (const b of bodies) {
       let vx = (b.x - b.px)*.9998, vy = (b.y - b.py)*.9998; const v = Math.hypot(vx, vy); if (v > MAXV) { vx *= MAXV/v; vy *= MAXV/v }
-      b.px = b.x; b.py = b.y; b.x += vx; b.y += vy + gh; b.a += b.w*h; b.w *= .9993;
+      b.px = b.x; b.py = b.y; b.x += vx + gx; b.y += vy + gy; b.ux = (vx + gx)/h; b.uy = (vy + gy)/h; b.a += b.w*h; b.w *= .9993;
     }
-    contacts.length = 0; let changed = false; const n = bodies.length;
+    contacts.length = 0; let changed = false, fastest = 0; for (const b of bodies) fastest = Math.max(fastest, Math.hypot(b.ux, b.uy)); const n = bodies.length;
     for (let it = 0; it < ITER; it++) {
       for (let i = 0; i < n; i++) { const a = bodies[i]; if (a.dead) continue;
         for (let j = i + 1; j < n; j++) { const b = bodies[j]; if (b.dead) continue;
-          const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
+          const dx = b.x - a.x, dy = b.y - a.y, twins = a.t === b.t, rr = a.r + b.r + (twins ? REACH : 0); if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue;
           const d2 = dx*dx + dy*dy; if (d2 >= rr*rr) continue;
-          if (a.t === b.t) { merge(a, b); changed = true; break }
+          if (twins) { merge(a, b); changed = true; break }
           const d = Math.sqrt(d2) || .01, nx = dx/d, ny = dy/d, o = rr - d, ma = a.r*a.r, mb = b.r*b.r, m = ma + mb;
           a.x -= nx*o*mb/m; a.y -= ny*o*mb/m; b.x += nx*o*ma/m; b.y += ny*o*ma/m;
           if (it === 0) contacts.push({ a, b, nx, ny, o });
@@ -426,6 +452,16 @@ function step() {
         if ((o = b.y + b.r - H) > 0) { b.y = H - b.r; if (it === 0) contacts.push({ a: b, b: null, nx: 0, ny: -1, o }) }
       }
     }
+    // normal speeds: hard landings bounce a little, and fruit pushed out of an overlap is not fired away
+    for (const { a, b, nx, ny } of contacts) { if (a.dead || (b && b.dead)) continue;
+      const bx = b ? (b.x - b.px)/h : 0, by = b ? (b.y - b.py)/h : 0, ax = (a.x - a.px)/h, ay = (a.y - a.py)/h, dir = b ? 1 : -1;
+      const now = ((bx - ax)*nx + (by - ay)*ny)*dir, before = (((b ? b.ux : 0) - a.ux)*nx + ((b ? b.uy : 0) - a.uy)*ny)*dir;
+      const bounce = before < -BOUNCE_AT ? -before*BOUNCE : 0, dv = clamp(now, bounce, Math.max(before, bounce, SHOVE)) - now; if (!dv) continue;
+      if (b) { const ma = a.r*a.r, mb = b.r*b.r, m = ma + mb; setV(a, ax - nx*dv*mb/m, ay - ny*dv*mb/m, h); setV(b, bx + nx*dv*ma/m, by + ny*dv*ma/m, h) }
+      else setV(a, ax + nx*dv, ay + ny*dv, h);
+    }
+    // nothing leaves a pile-up faster than whatever hit it
+    const top = fastest*1.3 + SHOVE; for (const b of bodies) { const vx = (b.x - b.px)/h, vy = (b.y - b.py)/h, v = Math.hypot(vx, vy); if (v > top) setV(b, vx*top/v, vy*top/v, h) }
     for (const c of contacts) { const a = c.a, b = c.b; if (a.dead || (b && b.dead)) continue;
       const tx = -c.ny, ty = c.nx, ma = a.r*a.r, avx = (a.x - a.px)/h, avy = (a.y - a.py)/h;
       if (b) {
@@ -446,12 +482,12 @@ function tick(dt) {
   if (queued !== null && cool === 0) { aimX = queued; queued = null; drop() }
   let worst = 0; culprit = null;
   for (const b of bodies) {
-    b.age += dt; const R = F[b.t].r; if (b.r !== R) b.r += Math.abs(R - b.r) < .3 ? R - b.r : (R - b.r)*.25;
+    b.age += dt;
     b.sqv += (-420*b.sq - 15*b.sqv)*dt; b.sq = clamp(b.sq + b.sqv*dt, -.16, .18);
     b.bzv += (-380*b.bz - 13*b.bzv)*dt; b.bz = clamp(b.bz + b.bzv*dt, -.2, .22);
     b.blink -= dt; if (b.blink < -.13) b.blink = 1.5 + Math.random()*4.5; if (b.joy > 0) b.joy -= dt;
     // each fruit has its own clock, so one bouncing past the line never adds to another's
-    b.high = b.age > 1 && b.y - b.r < LINE ? b.high + dt : Math.max(0, b.high - dt*3);
+    b.high = shaking <= 0 && b.age > 1 && b.y - b.r < LINE ? b.high + dt : Math.max(0, b.high - dt*3);
     if (b.high > worst) { worst = b.high; culprit = b }
   }
   if (worst > .6 && Math.floor(worst*2) !== Math.floor(danger*2)) sfx.tick();
@@ -489,7 +525,7 @@ function landing(x, r) { let y = H - r, hit = null; for (const b of bodies) { co
 function wood(g, x, y, w, h) { g.fillStyle = '#eeb878'; g.fillRect(x, y, w, h); g.strokeStyle = '#8a5230'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2) }
 function render(al) {
   const g = cx, warn = danger > .2; g.setTransform(scale*dpr, 0, 0, scale*dpr, 0, 0); g.clearRect(0, 0, W + 2*T, H + T);
-  g.save(); if (quake > 0 && !reduce) g.translate((Math.random() - .5)*quake, (Math.random() - .5)*quake*.6);
+  g.save(); if (shaking > 0 && !reduce) g.translate(-shakePull()/900, 0); if (quake > 0 && !reduce) g.translate((Math.random() - .5)*quake, (Math.random() - .5)*quake*.6);
   g.save(); g.translate(T, 0);
   g.fillStyle = tod.veil; g.fillRect(0, 0, W, H); g.beginPath(); g.rect(-T, -60, W + 2*T, H + 60); g.clip();
 
@@ -509,7 +545,7 @@ function render(al) {
     g.beginPath(); g.moveTo(-8, -9); g.lineTo(8, -9); g.lineTo(6, 9); g.lineTo(-6, 9); g.closePath(); fillLine(g, '#ff7a66', INK, 2); g.restore();
   }
   for (const p of ghosts) { const k = 1 - p.life/.09; g.save(); g.translate(p.x + (p.tx - p.x)*k, p.y + (p.ty - p.y)*k); g.rotate(p.a); stamp(g, p.t, p.r/F[p.t].r*(1 - k*.4)); g.restore() }
-  for (const b of bodies) drawFruitBody(g, b, al);
+  for (const b of bodies.slice().sort((a, b) => b.t - a.t)) drawFruitBody(g, b, al); // small fruit in front, so big leaves never hide it
   // hand-drawn impact lines
   g.lineCap = 'round'; for (const p of bursts) { const k = 1 - p.life/.28, n = 12; g.strokeStyle = PAPER; g.lineWidth = 5*(1 - k) + .5; g.beginPath(); for (let i = 0; i < n; i++) { const a = p.rot + i/n*TAU, r1 = p.r*(1.08 + k*.4), r2 = r1 + p.r*(i % 2 ? .22 : .38)*(1 - k); g.moveTo(p.x + Math.cos(a)*r1, p.y + Math.sin(a)*r1); g.lineTo(p.x + Math.cos(a)*r2, p.y + Math.sin(a)*r2) } g.strokeStyle = INK; g.lineWidth = 7*(1 - k) + 1; g.stroke(); g.strokeStyle = '#ffe052'; g.lineWidth = 4*(1 - k) + .5; g.stroke() }
   for (const p of drops) { g.beginPath(); g.arc(p.x, p.y, p.r*Math.min(1, p.life*4), 0, TAU); fillLine(g, F[p.t].c, F[p.t].l, 1.2) }
@@ -560,7 +596,7 @@ function gameOver() {
 const toX = e => (e.clientX - cv.getBoundingClientRect().left)/scale - T;
 stage.addEventListener('pointerdown', e => { if (over || paused || pointer !== null || e.button > 0) return; audioInit(); pointer = e.pointerId; aimX = toX(e); try { stage.setPointerCapture(pointer) } catch (_) {} });
 stage.addEventListener('pointermove', e => { if (e.pointerId === pointer || (pointer === null && e.pointerType === 'mouse')) aimX = clamp(toX(e), 0, W) });
-stage.addEventListener('pointerup', e => { if (e.pointerId !== pointer) return; pointer = null; aimX = clamp(toX(e), 0, W); drop(); aimShow = aimX });
+stage.addEventListener('pointerup', e => { if (e.pointerId !== pointer) return; pointer = null; aimX = clamp(toX(e), 0, W); if (e.clientY < stage.getBoundingClientRect().top) return; drop(); aimShow = aimX }); // let go over the top bar to cancel
 stage.addEventListener('pointercancel', e => { if (e.pointerId === pointer) pointer = null });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
@@ -574,7 +610,7 @@ addEventListener('keydown', e => {
 $('swap').addEventListener('click', () => { audioInit(); swap() });
 $('shake').addEventListener('click', () => { audioInit(); shakeCrate() });
 $('menu').addEventListener('click', () => { audioInit(); menu() });
-document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save() } else if (timeName() !== todName) { drawScene(); render(1) } });
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save(); if (ac) ac.suspend().catch(() => {}) } else if (timeName() !== todName) { drawScene(); render(1) } });
 addEventListener('pagehide', () => { if (!over) save() });
 setInterval(() => { if (!over && !paused) save() }, 3000);
 
