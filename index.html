@@ -16,113 +16,128 @@
 <style>
 @font-face{font-family:"M PLUS Rounded 1c";font-weight:800;font-display:swap;src:url(fonts/m-plus-rounded-1c-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"M PLUS Rounded 1c";font-weight:500;font-display:swap;src:url(fonts/m-plus-rounded-1c-latin-500-normal.woff2) format("woff2")}
-:root{color-scheme:light;--ink:#c4d8ff;--coral:#ffb45e;--paper:#161d4c;--deep:#ffd27a;--on:#2a1235;--press:#2c387a;--page:#0a0e33}
+@font-face{font-family:"Galindo";font-weight:100 900;font-display:swap;src:url(fonts/galindo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Ravi Prakash";font-weight:100 900;font-display:swap;src:url(fonts/ravi-prakash-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Mochiy Pop One";font-weight:100 900;font-display:swap;src:url(fonts/mochiy-pop-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Baloo Chettan 2";font-weight:100 900;font-display:swap;src:url(fonts/baloo-chettan-2-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Ma Shan Zheng";font-weight:100 900;font-display:swap;src:url(fonts/ma-shan-zheng-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Grenze Gotisch";font-weight:100 900;font-display:swap;src:url(fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Bowlby One";font-weight:100 900;font-display:swap;src:url(fonts/bowlby-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Lilita One";font-weight:100 900;font-display:swap;src:url(fonts/lilita-one-latin-400-normal.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#c4d8ff;--coral:#ffb45e;--paper:#161d4c;--deep:#ffd27a;--on:#2a1235;--press:#2c387a;--page:#0a0e33;--face:"Galindo";--r:24px}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;background:var(--page)}
 body{margin:0;height:100%;height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:500 16px/1.45 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
-
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button:focus-visible{outline:3px solid var(--deep);outline-offset:2px;border-radius:8px}
+b,h1,h2,h3{font-weight:800}
+svg{fill:currentColor}
 .awning{flex:none;height:calc(10px + env(safe-area-inset-top))}
 
-header{flex:none;display:flex;align-items:center;gap:8px;width:100%;max-width:560px;margin:0 auto;padding:22px 12px 8px}
-.score{line-height:1.1;background:var(--paper);border:2px solid var(--ink);border-radius:14px;padding:4px 14px 5px;min-width:92px;margin-right:auto;font-variant-numeric:tabular-nums}
-.score b{display:block;font-size:28px;font-weight:800;transform-origin:left center}
-.score small{display:block;font-size:13px;white-space:nowrap}
+/* a sign on top, a tray below: each is painted on its .bd canvas in the art style */
+.sign,.tray{position:relative;isolation:isolate;flex:none;width:calc(100% - 12px);max-width:548px;margin:0 auto}
+.bd{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.sign{display:flex;align-items:center;margin-top:16px;margin-bottom:5px;height:68px;padding:0 15px 2px 24px}
+.sign .bd{top:-26px;height:calc(100% + 30px)}
+.tray .bd{height:calc(100% + 4px)}
+.score{margin-right:auto;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.score b{display:block;font:29px/.95 var(--face);transform-origin:left center;position:relative;top:var(--dy)}
+.score small{display:block;font-size:13px;line-height:1;margin-top:1px;white-space:nowrap}
 .score b.bump{animation:bump .22s}
 @keyframes bump{40%{transform:scale(1.12)}}
-header button{position:relative;height:54px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);display:flex;align-items:center;justify-content:center;gap:4px;padding:0;flex:none}
-header button:active{background:var(--press)}
-header svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.col{display:flex;flex-direction:column;align-items:center}
-header button span{font-size:13px;line-height:1.1}
-#swap{width:98px;padding:0 6px}
-#swap canvas{width:46px;height:46px}
-#menu,#style{width:48px}
+.sign button{height:50px;display:flex;align-items:center;justify-content:center;flex:none}
+.sign button:active,.tray button:active{opacity:.6}
+.sign svg{width:25px;height:25px}
+#menu,#style{width:44px}
+#swap{gap:7px;margin-right:4px;font-size:13px;line-height:1.15;text-align:center}
+#swap svg{display:block;width:26px;height:18px;margin:0 auto 2px}
+#swap canvas{width:48px;height:48px;border-radius:50%;background:var(--press)}
 
-.tools{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:560px;margin:0 auto;padding:9px 12px 0}
-.tools button{position:relative;height:48px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;line-height:1.1}
-.tools svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.tools button:active{background:var(--press)}
-.tools button[aria-pressed=true]{background:var(--coral);color:var(--on)}
-.tools button:disabled{cursor:default}
-.tools button:disabled svg,.tools button:disabled span{opacity:.5}
-.tools i{position:absolute;right:-5px;top:-7px;min-width:21px;height:21px;border-radius:11px;border:2px solid var(--ink);background:var(--coral);color:var(--on);font:800 13px/17px "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
-.tools button:disabled i{background:var(--paper);color:var(--ink)}
-
+.tray{margin-top:5px;margin-bottom:9px;padding:13px 16px 14px}
+.tools{display:grid;grid-template-columns:repeat(6,1fr)}
+.tools button{position:relative;display:flex;flex-direction:column;align-items:center;font-size:13px;line-height:15px;transition:transform .16s}
+.tools canvas{width:48px;height:46px}
+.tools button[aria-pressed=true]{transform:translateY(-7px) scale(1.1);color:var(--deep);font-weight:800}
+.tools button:disabled{cursor:default;opacity:.42}
+.tools button:disabled canvas{filter:grayscale(.8)}
+.tools i{position:absolute;left:calc(50% + 8px);top:27px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--ink);color:var(--paper);font:800 13px/20px "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
+.chain{display:flex;align-items:center;gap:8px;margin-top:4px}
+.chain canvas{display:block;flex:1;width:0;height:38px}
+#quests{position:relative;flex:none;height:36px;padding:0 13px 0 10px;display:flex;align-items:center;gap:5px;border-radius:min(var(--r),19px);background:var(--coral);color:var(--on);font-size:14px;font-weight:800}
+#quests::before{content:"";position:absolute;inset:-4px -4px -6px}
+#quests svg{width:19px;height:19px}
+#quests i{min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--ink);color:var(--paper);font:800 13px/20px "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
+#quests i:empty,#quests.has svg{display:none}
 main{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;cursor:crosshair}
 #game{display:block;outline:none}
-.chain{flex:none;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 10px}
-.chain canvas{display:block;flex:1;width:0;height:44px}
-.chain{display:flex;gap:8px}
-#quests{position:relative;flex:none;width:52px;height:44px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);display:grid;place-items:center;padding:0}
-#quests:active{background:var(--press)}
-#quests svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-#quests i{position:absolute;right:-5px;top:-7px;min-width:21px;height:21px;border-radius:11px;border:2px solid var(--ink);background:var(--coral);color:var(--on);font:800 13px/17px "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
-#quests i:empty{display:none}
-.toast{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--coral);color:var(--on);font-weight:800;font-size:15px;line-height:1.25;text-align:center;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s}
+.toast{position:fixed;z-index:6;left:18px;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;padding:11px 16px;border-radius:min(var(--r),22px);background:var(--ink);color:var(--paper);font-weight:800;font-size:15px;line-height:1.25;text-align:center;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s}
 .toast.on{opacity:1;transform:none}
-.card h3{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font-size:18px;font-weight:800;line-height:1.2}
+
+.ov{position:fixed;inset:0;background:rgba(20,12,24,.6);display:flex;padding:20px 14px;z-index:5;overflow:auto}
+.ov[hidden]{display:none}
+.card{position:relative;isolation:isolate;margin:auto;padding:30px 26px 26px;width:min(380px,100%);text-align:center;animation:pop .28s cubic-bezier(.3,1.5,.5,1)}
+.card .bd{height:calc(100% + 4px)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.card h1,.card h2{margin:0 0 10px;font:42px/1.05 var(--face);color:var(--deep);text-wrap:balance}
+.card h2{font-size:34px}
+.card p{margin:0 0 14px}
+.card ul{list-style:none;margin:0 0 16px;padding:0;text-align:left;display:grid;gap:8px}
+.card .big{font:60px/1 var(--face);margin:0 0 8px;font-variant-numeric:lining-nums tabular-nums}
+.card .pic{width:100%;height:120px;display:block;margin:0 0 8px}
+.card .row{display:grid;gap:9px}
+.card button{min-height:48px;padding:6px 18px;border-radius:var(--r);background:var(--press);font-size:17px;line-height:1.25;font-weight:800}
+.card button.main{background:var(--coral);color:var(--on);font-size:18px}
+.card button:active{opacity:.7}
+.card h3{display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 8px;font-size:18px;line-height:1.2}
 .card h3 small{font-size:13px;font-weight:500}
-.quest{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;padding:9px 12px;border:2px solid var(--ink);border-radius:14px;margin:0 0 8px;font-size:15px;line-height:1.3}
+.quest{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;text-align:left;padding:9px 0 10px;border-top:2px solid var(--press);font-size:15px;line-height:1.3}
 .quest small{font-size:13px;text-align:right}
-.quest progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--press)}
+.quest progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:10px;border:0;border-radius:min(var(--r),5px);overflow:hidden;background:var(--press)}
 .quest progress::-webkit-progress-bar{background:var(--press)}
 .quest progress::-webkit-progress-value{background:var(--coral)}
 .quest progress::-moz-progress-bar{background:var(--coral)}
 .card .quest button{grid-column:1/-1;min-height:44px;margin-top:4px;font-size:16px}
 .quest.got{opacity:.6}
-
-.ov{position:fixed;inset:0;background:rgba(52,30,48,.5);display:flex;padding:20px;z-index:5;overflow:auto}
-.ov[hidden]{display:none}
-.card{margin:auto;background:var(--paper);border:2px solid var(--ink);border-radius:22px;padding:24px 20px 20px;width:min(360px,100%);text-align:center;animation:pop .28s cubic-bezier(.3,1.5,.5,1)}
-@keyframes pop{from{transform:scale(.8);opacity:0}}
-.card h1,.card h2{margin:0 0 8px;font-size:38px;line-height:1.05;font-weight:800;color:var(--deep)}
-.card h2{font-size:30px}
-.card p{margin:0 0 12px}
-.card ul{list-style:none;margin:0 0 16px;padding:0;text-align:left;display:grid;gap:8px}
-.card li b{font-weight:800}
-.card .big{font-size:54px;font-weight:800;line-height:1;margin:0 0 6px;font-variant-numeric:tabular-nums}
-.card canvas{width:100%;height:120px;display:block;margin:0 0 8px}
-.card .row{display:grid;gap:10px}
-.card button{min-height:50px;padding:0 20px;border:2px solid var(--ink);border-radius:16px;background:var(--paper);font-size:18px;font-weight:800}
-.card button.main{background:var(--coral);color:var(--on)}
 .styles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
-.card .styles button{padding:0 0 7px;overflow:hidden;font-weight:500;font-size:13px;line-height:1.25;border-radius:14px}
-.card .styles canvas{height:92px;margin:0 0 6px;border-bottom:2px solid var(--ink)}
-.styles b{display:block;font-weight:800;font-size:15px}
-.styles button[aria-pressed=true]{outline:4px solid var(--deep);outline-offset:-2px}
-.styles button:last-child:nth-child(odd){grid-column:1/-1}
-.card button:active{background:var(--press)}
-@media (max-width:374px){#swap{width:58px}.col{display:none}header{gap:6px}}
-@media (max-height:700px){.tools button{height:44px}.tools{padding-top:8px}.chain{padding:7px 12px 7px}.chain canvas{height:44px}}
-@media (orientation:landscape) and (max-height:500px){.tools{position:fixed;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:64px;padding:0;grid-template-columns:1fr;gap:10px;margin:0}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.card .styles button{padding:0 0 8px;overflow:hidden;font-weight:500;font-size:13px;line-height:1.25;border-radius:min(var(--r),14px)}
+.styles canvas{display:block;width:100%;height:92px;margin:0 0 7px}
+.styles b{display:block;font-size:18px;font-weight:400;line-height:1.15}
+.styles button[aria-pressed=true]{outline:4px solid var(--coral);outline-offset:-1px}
+@media (max-width:374px){.sign{padding:0 9px 2px 20px;height:62px}#swap .col{display:none}.score b{font-size:27px}.tray{padding:12px 8px 11px}.tools canvas{width:44px;height:42px}.tools i{top:24px}#menu,#style{width:40px}#quests{padding:0 10px}#quests span{display:none}.card{padding:26px 20px 24px}}
+@media (orientation:landscape) and (max-height:500px){body{display:grid;grid-template:auto 1fr auto/272px 1fr}.awning{grid-column:1/-1}.sign{grid-area:2/1;align-self:start;padding:0 8px 0 14px}.tray{grid-area:2/1;align-self:end}main{grid-area:2/2/4/3;padding-bottom:4px}.tools{grid-template-columns:repeat(3,1fr);row-gap:4px}#swap .col{display:none}.score b{font-size:26px}#menu,#style{width:38px}#quests span{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div class="awning" id="awning"></div>
-<header id="head">
+<header id="head" class="sign">
+  <canvas class="bd" aria-hidden="true"></canvas>
   <div class="score"><b id="score">0</b><small>Best <span id="best">0</span></small></div>
-  <button id="swap" aria-label="Swap with the next fruit"><span class="col"><svg viewBox="0 0 24 24"><path d="M4 8h15M15.5 4.500L19 8l-3.5 3.500M20 16H5M8.5 12.500L5 16l3.5 3.5"/></svg><span>Swap</span></span><canvas id="next"></canvas></button>
-  <button id="style" aria-label="Change art style"><svg viewBox="0 0 24 24"><path d="M12 3.500a8.500 8.500 0 1 0 0 17c1.600 0 2.100-1 1.700-2.200-.5-1.500.5-2.800 2-2.800h2.200c1.700 0 2.600-1.300 2.600-3C20.500 7.500 16.500 3.500 12 3.500zM8 9.500v.01M12.500 7.500v.01M7.500 14v.01M16.500 10v.01"/></svg></button>
-  <button id="menu" aria-label="Pause and options"><svg viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+  <button id="swap" aria-label="Swap with the next fruit"><span class="col"><svg viewBox="0 0 26 18"><path d="M17 0l8 5-8 5V6.800H4V3.200h13zM9 8L1 13l8 5v-3.200h13v-3.600H9z"/></svg>Next</span><canvas id="next"></canvas></button>
+  <button id="style" aria-label="Change art style"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2.500C6.500 2.500 2 6.700 2 12s4.500 9.500 10 9.500c1.900 0 2.700-1.300 2.200-2.800-.5-1.400.4-2.700 1.900-2.700h2.400c2 0 3.500-1.500 3.500-3.700C22 6.500 17.500 2.500 12 2.500zM7 14.800a1.700 1.700 0 1 1 0-3.400 1.700 1.700 0 0 1 0 3.400zM8.800 9a1.700 1.700 0 1 1 0-3.400 1.700 1.700 0 0 1 0 3.400zM14.500 8.300a1.700 1.700 0 1 1 0-3.400 1.700 1.700 0 0 1 0 3.400zM18.300 12a1.600 1.600 0 1 1 0-3.200 1.600 1.600 0 0 1 0 3.200z"/></svg></button>
+  <button id="menu" aria-label="Pause and options"><svg viewBox="0 0 24 24"><rect x="5.500" y="4" width="4.600" height="16" rx="1.500"/><rect x="13.900" y="4" width="4.600" height="16" rx="1.500"/></svg></button>
 </header>
-<main id="stage"><canvas id="game" aria-label="Fruit crate. Left and right arrows aim, space drops, S swaps." tabindex="0"></canvas></main>
-<div class="tools" id="tools">
-  <button data-power="shake" aria-label="Shake the crate"><svg viewBox="0 0 24 24"><path d="M8 6.500l9.5 2.5-2.5 9.500L5.5 16zM20.5 5.500c1 1 1.5 2.2 1.5 3.500M3.5 19.500c-1-1-1.5-2.2-1.5-3.5"/></svg><span>Shake</span><i>1</i></button>
-  <button data-power="pluck" aria-label="Pluck one fruit out"><svg viewBox="0 0 24 24"><path d="M12 14V3.500M8.300 7L12 3.500 15.700 7M7 9.500a7 7 0 1 0 10 0"/></svg><span>Pluck</span><i>1</i></button>
-  <button data-power="ripen" aria-label="Ripen one fruit to the next size"><svg viewBox="0 0 24 24"><path d="M12 5a8 8 0 1 0 .01 0M12 9.300v7.400M8.300 13h7.400"/></svg><span>Ripen</span><i>1</i></button>
-  <button data-power="star" aria-label="Hold a star fruit that merges with anything"><svg viewBox="0 0 24 24"><path d="M12 3.200l2.600 5.700 6.200.7-4.600 4.200 1.300 6.100-5.500-3.100-5.500 3.100 1.300-6.100-4.600-4.200 6.200-.7z"/></svg><span>Star</span><i>1</i></button>
-  <button data-power="sweep" aria-label="Sweep out every blueberry and cherry"><svg viewBox="0 0 24 24"><path d="M20 3.500l-7.500 8M9.800 10l4.700 4.700c-1.800 3.300-5.200 5.300-10.500 5.300 0-4.800 2.300-8.400 5.800-10zM8 20l1.500-3"/></svg><span>Sweep</span><i>1</i></button>
+<main id="stage"><canvas id="game" aria-label="Fruit crate. Left and right arrows aim, space drops, S swaps, U takes back the last drop." tabindex="0"></canvas></main>
+<div class="tray" id="tray">
+  <canvas class="bd" aria-hidden="true"></canvas>
+  <div class="tools">
+    <button data-power="shake" aria-label="Shake the crate"><canvas></canvas><span>Shake</span><i>2</i></button>
+    <button data-power="pluck" aria-label="Pluck one fruit out"><canvas></canvas><span>Pluck</span><i>2</i></button>
+    <button data-power="ripen" aria-label="Ripen one fruit to the next size"><canvas></canvas><span>Ripen</span><i>2</i></button>
+    <button data-power="star" aria-label="Hold a star fruit that merges with anything"><canvas></canvas><span>Star</span><i>2</i></button>
+    <button data-power="sweep" aria-label="Sweep out every blueberry and cherry"><canvas></canvas><span>Sweep</span><i>2</i></button>
+    <button data-power="undo" aria-label="Undo your last drop"><canvas></canvas><span>Undo</span><i>2</i></button>
+  </div>
+  <div class="chain"><canvas id="chain" role="img" aria-label="Merge order: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin"></canvas><button id="quests" aria-label="Quests"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2h14v20l-3.500-2.500L12 22l-3.500-2.500L5 22zM8 6v2.200h8V6zM8 10.500v2.200h8v-2.200z"/></svg><span>Quests</span><i></i></button></div>
 </div>
-<div class="chain" id="chainBox"><canvas id="chain" role="img" aria-label="Merge order: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin"></canvas><button id="quests" aria-label="Quests"><svg viewBox="0 0 24 24"><path d="M4 6.500l1.500 1.500L8 5.200M4 12.500L5.500 14 8 11.200M4 18.500L5.500 20 8 17.200M11.500 7H20M11.500 13H20M11.500 19H20"/></svg><i></i></button></div>
 <div class="toast" id="toast" role="status"></div>
 <div id="ov" class="ov" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 
 <script src="styles.js"></script>
+<script src="ui.js"></script>
+<script src="music.js"></script>
 <script>
 {
 /* ============================== setup ============================== */
@@ -131,7 +146,6 @@ const W = 400, T = 14, LINE = 118, ROPE = 16, DROPY = 66;
 const G = 1900, SUB = 10, ITER = 3, DT = 1 / 60, MU = .32, MUW = .55;
 // bounce of a hard landing, the speed it starts at, the most speed a pushed-apart pair may gain, and how close twins must be to merge
 const BOUNCE = .2, BOUNCE_AT = 160, SHOVE = 90, REACH = 2.5, SHAKE_TIME = .7;
-const FONT = '"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif';
 const FULL_AFTER = 3, REFILL = 2, PILE = 9; // power-ups a lost game tops you back up to, and the most the midnight gift will pile up
 
 // r radius, up = how far art reaches above the centre (in radii). The art style adds the colours: c fill, l line, a accent, h light
@@ -161,11 +175,11 @@ let drops = [], bursts = [], ghosts = [], pops = [];
 let score = 0, best = +store.get('fc.best') || 0, startBest = best, passedBest = false;
 let maxTier = +store.get('fc.max') || 0, roundMax = 0, roundCombo = 0;
 let cur = 0, next = 0, bag = [];
-const POWERS = ['shake', 'pluck', 'ripen', 'star', 'sweep'], NAMES = ['Shake', 'Pluck', 'Ripen', 'Star', 'Sweep']; let have = POWERS.map(() => REFILL), armed = 0, target = null, usedPower = false; // armed: 1 or 2 while choosing a fruit
+const POWERS = ['shake', 'pluck', 'ripen', 'star', 'sweep', 'undo'], NAMES = ['Shake', 'Pluck', 'Ripen', 'Star', 'Sweep', 'Undo'], tools = POWERS.map(id => document.querySelector(`[data-power=${id}]`)); let have = POWERS.map(() => REFILL), armed = 0, target = null, usedPower = false, before = null; // armed: 1 or 2 while choosing a fruit
 let aimX = W / 2, aimShow = W / 2, pointer = null, queued = null, cool = 0, holdPop = 1;
 let danger = 0, culprit = null, over = false, overT = 0, paused = false, touched = false;
 let clock = 0, lastMerge = -9, combo = 0, quake = 0, shaking = 0, uid = 0;
-let muted = store.get('fc.mute') === '1', S = STYLES.find(s => s.id === store.get('fc.style')) || STYLES[0];
+let muted = store.get('fc.mute') === '1', music = store.get('fc.music') !== '0', S = STYLES.find(s => s.id === store.get('fc.style')) || STYLES[0];
 
 /* ============================== fruit art ==============================
    The styles themselves live in styles.js. Bodies are drawn at radius 100.  */
@@ -191,20 +205,23 @@ function drawScene() {
 }
 function dress() { // put the current style's colours on everything
   F.forEach((f, t) => Object.assign(f, S.pal[t])); for (const k in S.css) document.documentElement.style.setProperty('--' + k, S.css[k]);
+  const u = UI[S.id], root = document.documentElement.style; root.setProperty('--face', `"${u.font}",system-ui,sans-serif`); root.setProperty('--r', u.r + 'px'); root.setProperty('--dy', (u.dy || 0) + 'px');
   document.querySelector('meta[name=theme-color]').content = S.css.page;
 }
-function setStyle(st) { S = st; store.set('fc.style', st.id); dress(); fit() }
+function setStyle(st) { S = st; store.set('fc.style', st.id); dress(); fit(); if (band) band.style(st.id) }
 
-/* ============================== sound ============================== */
+/* ============================== sound ==============================
+   music.js holds each style's instruments and tune. Merges are played on the same instruments, in the same key. */
 let ac = null, master = null, lastLand = 0;
 function audioInit() {
-  if (muted) return;
+  if (muted && !music) return;
   try {
     if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // play alongside the person's own music
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; const c = ac.createDynamicsCompressor(); master.connect(c); c.connect(ac.destination) }
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; const c = ac.createDynamicsCompressor(); master.connect(c); c.connect(ac.destination); band = Band(ac, master); band.style(S.id); band.play(music) }
     if (ac.state !== 'running') ac.resume().catch(() => {}); // iOS parks audio after calls and app switches
   } catch (e) {}
 }
+let band = null; const semi = s => Math.pow(2, s/12);
 function note(f, dur, type, vol, delay, slide) {
   if (!ac || muted) return;
   const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain();
@@ -212,25 +229,27 @@ function note(f, dur, type, vol, delay, slide) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
   o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03);
 }
-const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], semi = s => Math.pow(2, s/12);
+const chime = (step, vol, delay) => { if (band && !muted) band.chime(step, vol, delay) }, thump = (hard, delay) => { if (band && !muted) band.thump(hard, delay) };
 const sfx = {
-  drop: () => note(230, .09, 'sine', .22, 0, .6),
-  land(v) { if (clock - lastLand > .07) { lastLand = clock; note(130, .07, 'sine', .14*v, 0, .7) } },
-  merge(t) { const f = 330*semi(SCALE[t] + Math.min(combo - 1, 5)); note(f, .2, 'triangle', .28); note(f*2, .12, 'sine', .1, .03); if (combo > 1) note(f*1.5, .14, 'sine', .12, .07) },
-  big: () => [0, 4, 7, 12, 16].forEach((s, i) => note(523*semi(s), .28, 'triangle', .22, i*.07)),
-  over: () => [7, 4, 0, -5].forEach((s, i) => note(330*semi(s), .32, 'triangle', .2, i*.15)),
+  drop: () => note(230, .09, 'sine', .2, 0, .6),
+  land(v) { if (clock - lastLand > .07) { lastLand = clock; thump(v) } },
+  merge(t) { const s = t + Math.min(combo - 1, 5); chime(s, .8); if (combo > 1) chime(s + 2, .45, .07) },
+  big: () => [2, 4, 5, 7, 10].forEach((s, i) => chime(s, .7, i*.08)),
+  over: () => [7, 5, 3, 0].forEach((s, i) => chime(s, .7, i*.17)),
   tick: () => note(880, .06, 'triangle', .12),
   swap: () => { note(520, .06, 'sine', .14); note(690, .07, 'sine', .14, .05) },
-  pluck: () => { note(300, .1, 'sine', .22, 0, 2.2); note(780, .08, 'triangle', .12, .08) },
-  ripen: () => [0, 4, 9].forEach((s, i) => note(440*semi(s), .16, 'triangle', .2, i*.06)),
+  pluck: () => { note(300, .1, 'sine', .22, 0, 2.2); chime(6, .5, .08) },
+  ripen: () => [3, 5, 7].forEach((s, i) => chime(s, .6, i*.07)),
   sweep: () => { for (let i = 0; i < 6; i++) note(900 - i*90, .07, 'sine', .12, i*.04, .7) },
-  shake: () => { for (let i = 0; i < 5; i++) note(110 + i*18, .08, 'triangle', .2, i*.06) }
+  shake: () => { for (let i = 0; i < 5; i++) thump(.9, i*.09) },
+  undo: () => [6, 4, 2].forEach((s, i) => chime(s, .5, i*.06))
 };
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p) } catch (e) {} }
 
 /* ============================== rules ============================== */
 // A shuffled bag rather than pure chance, so there are no long unlucky droughts.
-function draw1() { if (!bag.length) { bag = BAG.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random()*(i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]] } } return bag.pop() }
+function shuffle() { bag = BAG.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.random()*(i + 1) | 0; [bag[i], bag[j]] = [bag[j], bag[i]] } }
+function draw1() { if (!bag.length) shuffle(); const t = bag.pop(); if (!bag.length) shuffle(); return t } // refilled early, so Undo always knows what comes next
 function body(t, x, y, a) { return { id: uid++, t, x, y, px: x, py: y, ox: x, oy: y, a: a ?? (Math.random() - .5)*.4, oa: a ?? 0, w: 0, r: F[t].r, age: 0, dead: false, sq: 0, sqv: 0, sqa: 0, bz: 0, bzv: 0, blink: 1 + Math.random()*5, joy: 0, high: 0, fvx: 0, fvy: 0, ux: 0, uy: 0 } }
 function setScore(bump) {
   $('score').textContent = score;
@@ -238,21 +257,22 @@ function setScore(bump) {
   $('best').textContent = best;
   if (bump && !reduce) { const p = $('score'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump') }
 }
-function setPowers() { POWERS.forEach((id, i) => { const b = document.querySelector(`[data-power=${id}]`); b.querySelector('i').textContent = have[i]; b.disabled = !have[i]; if (i === 1 || i === 2) b.setAttribute('aria-pressed', armed === i) }); const n = waiting(); $('quests').querySelector('i').textContent = n || ''; $('quests').setAttribute('aria-label', n ? `Quests, ${n} to collect` : 'Quests') }
+function setPowers() { POWERS.forEach((id, i) => { const b = tools[i]; b.querySelector('i').textContent = have[i]; b.disabled = !have[i]; if (i === 1 || i === 2) b.setAttribute('aria-pressed', armed === i) }); const n = waiting(); $('quests').querySelector('i').textContent = n || ''; $('quests').classList.toggle('has', n > 0); $('quests').setAttribute('aria-label', n ? `Quests, ${n} to collect` : 'Quests') }
 function pickHeight() { const a = stage.clientWidth - 12, b = stage.clientHeight; return a > 0 && b > 0 ? Math.round(clamp((W + 2*T)*b/a - T, 640, 690)) : 660 }
 function newGame() {
   bodies = []; born = []; drops = []; bursts = []; ghosts = []; pops = []; bag = [];
-  score = roundMax = roundCombo = 0; startBest = best; passedBest = false; usedPower = false; armed = 0; target = null; cur = Math.random()*3 | 0; next = draw1();
+  score = roundMax = roundCombo = 0; startBest = best; passedBest = false; usedPower = false; before = null; armed = 0; target = null; cur = Math.random()*3 | 0; next = draw1();
   cool = danger = overT = combo = holdPop = 0; culprit = queued = null; shaking = 0; over = false; H = pickHeight();
   setScore(); setPowers(); fit(); save();
 }
-function snap() { return { v: 5, b: bodies.map(b => [b.t, +b.x.toFixed(1), +b.y.toFixed(1), +b.a.toFixed(2)]), s: score, c: cur, n: next, o: over, m: roundMax, u: usedPower, h: H, g: bag, sb: startBest, cb: roundCombo } }
+function moment() { return { v: 5, b: bodies.map(b => [b.t, +b.x.toFixed(1), +b.y.toFixed(1), +b.a.toFixed(2)]), s: score, c: cur, n: next, o: over, m: roundMax, u: usedPower, h: H, g: bag.slice(), sb: startBest, cb: roundCombo } }
+const snap = () => ({ ...moment(), z: before });
 function save() { store.set('fc.game', JSON.stringify(snap())); saveMe() }
 function load(d) {
   H = clamp(+d.h || 600, 500, 700); const tier = v => F[v] ? v | 0 : 0;
   bodies = d.b.filter(a => Array.isArray(a) && F[a[0]] && isFinite(a[1]) && isFinite(a[2])).map(a => body(a[0], clamp(a[1], 0, W), clamp(a[2], 0, H), +a[3] || 0));
   score = d.s | 0; cur = tier(d.c); next = tier(d.n); roundMax = tier(d.m); roundCombo = d.cb | 0; usedPower = !!d.u; armed = 0;
-  bag = Array.isArray(d.g) ? d.g.filter(v => BAG.includes(v)) : []; startBest = d.sb ?? best; passedBest = score > startBest;
+  bag = Array.isArray(d.g) ? d.g.filter(v => BAG.includes(v)) : []; startBest = d.sb ?? best; before = d.z && Array.isArray(d.z.b) ? d.z : null; passedBest = score > startBest;
   setScore(); setPowers();
 }
 function drop() {
@@ -260,18 +280,19 @@ function drop() {
   if (!touched && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to clear saves
   touched = true; if (armed) arm(0);
   if (cool > 0) { queued = aimX; return } // remember a quick second tap
+  before = { ...moment(), best }; // what Undo goes back to
   const r = F[cur].r, b = body(cur, clamp(aimX, r, W - r), DROPY, 0);
   b.py -= 80*DT/SUB; b.w = (Math.random() - .5)*2; bodies.push(b);
   cur = next; next = draw1(); cool = .4; holdPop = 0; sfx.drop(); drawNext(); save();
 }
 function swap() { if (over || paused) return; [cur, next] = [next, cur]; holdPop = 0; sfx.swap(); drawNext(); save() }
 // Every power-up is spent only if it does something.
-function spend(i) { have[i]--; usedPower = true; touched = true; setPowers(); save() }
+function spend(i) { before = null; have[i]--; usedPower = true; touched = true; setPowers(); save() }
 function arm(i) { armed = i; target = null; setPowers() }
 function usePower(i) {
   if (over || paused || !have[i] || shaking > 0) return;
   if (armed === i && i) return arm(0); arm(0);
-  if (i === 0) shakeCrate(); else if (i === 3) holdStar(); else if (i === 4) sweep(); else if (bodies.length) arm(i), sfx.tick(); else hint('Drop some fruit first');
+  if (i === 0) shakeCrate(); else if (i === 3) holdStar(); else if (i === 4) sweep(); else if (i === 5) undo(); else if (bodies.length) arm(i), sfx.tick(); else hint('Drop some fruit first');
 }
 const hint = txt => { pops = pops.filter(p => p.y > LINE + 40 || p.x !== W/2); pop(W/2, LINE + 40, txt, 22) };
 function shakeCrate() {
@@ -290,6 +311,11 @@ function useOn(b) {
 function holdStar() { // the fruit you were holding waits its turn
   if (cur === WILD || next === WILD) return hint('Drop your star first');
   bag.push(next); next = cur; cur = WILD; holdPop = 0; sfx.ripen(); drawNext(); spend(3);
+}
+function undo() { // put everything back to just before the last drop. The same fruit come next, so it is no re-roll
+  if (!before) return hint('No drop to take back');
+  const b = before; if (best !== b.best) { best = b.best; store.set('fc.best', best) }
+  load(b); drawNext(); for (const o of bodies) o.age = 1; born = []; bursts = []; ghosts = []; pops = []; queued = null; danger = cool = holdPop = 0; lastMerge = -9; combo = 0; sfx.undo(); buzz(15); spend(5);
 }
 function sweep() {
   const small = bodies.filter(b => b.t < 2); if (!small.length) return hint('No blueberries or cherries to sweep');
@@ -341,7 +367,7 @@ function deal(pool, seed) { // three different quests, the same ones for everybo
   return [0, 1, 2].map(() => { const [k, goal, text] = left.splice(R()*left.length | 0, 1)[0]; return { k, goal, text, n: 0, r: R()*POWERS.length | 0 } });
 }
 let me = null; try { me = JSON.parse(store.get('fc.me') || 'null') } catch (e) {}
-if (me && Array.isArray(me.p) && Array.isArray(me.daily) && Array.isArray(me.weekly)) have = POWERS.map((_, i) => Math.max(0, me.p[i] | 0));
+if (me && Array.isArray(me.p) && Array.isArray(me.daily) && Array.isArray(me.weekly)) have = POWERS.map((_, i) => Math.max(0, me.p[i] ?? REFILL));
 else { const d = today(); me = { day: d, week: weekOf(d), daily: deal(DAILY, d), weekly: deal(WEEKLY, weekOf(d)) } }
 function saveMe() { me.p = have; store.set('fc.me', JSON.stringify(me)) }
 const ready = q => q.n >= q.goal && !q.got, waiting = () => [...me.daily, ...me.weekly].filter(ready).length;
@@ -469,7 +495,7 @@ function fit() {
   const aw = stage.clientWidth - 12, ah = stage.clientHeight; if (aw <= 0 || ah <= 0) return;
   scale = Math.max(.2, Math.min(aw/(W + 2*T), ah/(H + T))); dpr = Math.min(devicePixelRatio || 1, 2.5);
   cv.style.width = (W + 2*T)*scale + 'px'; cv.style.height = (H + T)*scale + 'px'; cv.width = Math.round((W + 2*T)*scale*dpr); cv.height = Math.round((H + T)*scale*dpr);
-  buildSprites(); drawScene(); drawChain(); drawNext(); render(1);
+  buildSprites(); drawScene(); drawControls(); render(1);
 }
 function stamp(g, t, k) { const s = sprites[t]; g.scale(k, k); g.drawImage(s.c, -s.s, -s.s, s.s*2, s.s*2); g.scale(F[t].r/100, F[t].r/100) }
 function drawFruitBody(g, b, al) {
@@ -482,7 +508,7 @@ function drawFruitBody(g, b, al) {
   drawFace(g, b.t, over || nearTop && danger > .2 ? 1 : b.joy > 0 ? 2 : 0, b.blink < 0, (dx*c - dy*s)/d, (dx*s + dy*c)/d);
   g.restore();
 }
-function label(g, txt, x, y, size, col) { g.font = `800 ${size}px ${FONT}`; const half = g.measureText(txt).width/2 + 6; x = clamp(x, half, W - half); g.lineJoin = 'round'; g.lineWidth = size*.24; g.strokeStyle = S.game.edge || S.css.ink; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y) }
+function label(g, txt, x, y, size, col) { g.font = `${size}px "${UI[S.id].font}",system-ui,sans-serif`; const half = g.measureText(txt).width/2 + 6; x = clamp(x, half, W - half); g.lineJoin = 'round'; g.lineWidth = size*.24; g.strokeStyle = S.game.edge || S.css.ink; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y) }
 // where a straight drop would first touch
 function landing(x, r) { let y = H - r, hit = null; for (const b of bodies) { const dx = Math.abs(b.x - x), rr = b.r + r; if (dx < rr) { const yy = b.y - Math.sqrt(rr*rr - dx*dx); if (yy < y) { y = yy; hit = b } } } return { y, hit } }
 function render(al) {
@@ -527,28 +553,34 @@ function sized(c) { const w = c.clientWidth, h = c.clientHeight; if (!w) return 
 // centre a fruit in a box, stem and all
 function fruitIn(g, t, x, y, h, mood, max, st) { const f = F[t], r = Math.min(h/(f.up + 1.06), max || 1e9); fruitAt(g, t, x, y + (f.up - 1)*r/2, r, mood, false, st) }
 function drawNext() { const z = sized($('next')); if (z) fruitIn(z.g, next, z.w/2, z.h/2, z.h - 4, 0, 11 + next*2.3) }
-function drawChain() {
-  const z = sized($('chain')); if (!z) return; const { g, w, h } = z, slot = w/(TOP + 1);
-  g.beginPath(); g.roundRect ? g.roundRect(1, 1, w - 2, h - 2, 14) : g.rect(1, 1, w - 2, h - 2); fillLine(g, S.css.paper, S.css.ink, 2);
-  F.slice(0, TOP + 1).forEach((f, t) => { const x = 4 + (w - 8)/(TOP + 1)*(t + .5), r = Math.min(slot/2 - 2, 15)*(.6 + .4*t/TOP); if (t <= Math.max(maxTier, 4)) fruitAt(g, t, x, h/2 + 2, r, 0); else { g.save(); g.translate(x, h/2 + 2); g.scale(r/100, r/100); PATH[t](g); g.globalAlpha = .2; g.fillStyle = S.css.ink; g.fill(); g.restore(); g.fillStyle = S.css.ink; g.font = `800 14px ${FONT}`; g.textAlign = 'center'; g.fillText('?', x, h/2 + 7) } });
+function drawChain() { // the merge order, strung on a cord. Fruit not made yet are shadows
+  const z = sized($('chain')); if (!z) return; const { g, w, h } = z, slot = w/(TOP + 1), y = h/2 + 1;
+  g.strokeStyle = S.css.ink; g.globalAlpha = .35; g.lineWidth = 2; g.beginPath(); g.moveTo(2, y); g.lineTo(w - 2, y); g.stroke(); g.globalAlpha = 1;
+  F.slice(0, TOP + 1).forEach((f, t) => { const x = slot*(t + .5), r = Math.min(slot/2 - 1, 15)*(.6 + .4*t/TOP); if (t <= Math.max(maxTier, 4)) return fruitAt(g, t, x, y, r, 0);
+    g.save(); g.translate(x, y); g.scale(r/100, r/100); PATH[t](g); g.fillStyle = S.css.paper; g.fill(); g.globalAlpha = .32; g.fillStyle = S.css.ink; g.fill(); g.restore() });
+}
+function paintBoard(c, cords) { const z = sized(c); if (z) { z.g.translate(0, cords || 0); board(z.g, z.w, z.h - 4 - (cords || 0), S, cords) } }
+function drawControls() {
+  paintBoard($('head').querySelector('.bd'), 26); paintBoard($('tray').querySelector('.bd')); drawChain(); drawNext(); if (!ov.hidden) paintBoard(card.querySelector('.bd'));
+  POWERS.forEach((id, i) => { const z = sized(tools[i].querySelector('canvas')); if (z) token(z.g, id, z.w/2, z.h/2, Math.min(z.w, z.h)/2 - 2.5, S) });
 }
 
 /* ============================== dialogs ============================== */
 const ov = $('ov'), card = $('card'); let onEscape = null;
-const lock = on => { for (const id of ['head', 'stage', 'tools', 'chainBox']) $(id).inert = on };
+const lock = on => { for (const id of ['head', 'stage', 'tray']) $(id).inert = on };
 function show(html, buttons, after, escape) {
   card.innerHTML = html; const row = document.createElement('div'); row.className = 'row';
   buttons.forEach(([text, fn, main]) => { const b = document.createElement('button'); b.textContent = text; if (main) b.className = 'main'; b.addEventListener('click', () => { audioInit(); hide(); fn && fn() }); row.appendChild(b) });
-  card.appendChild(row); card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
-  ov.hidden = false; ov.scrollTop = 0; paused = true; pointer = queued = null; onEscape = escape ? () => hide() : null; lock(true); after && after(); row.querySelector('.main').focus({ preventScroll: true });
+  card.appendChild(row); const bd = document.createElement('canvas'); bd.className = 'bd'; card.appendChild(bd); card.style.animation = 'none'; void card.offsetWidth; card.style.animation = '';
+  ov.hidden = false; ov.scrollTop = 0; paused = true; pointer = queued = null; onEscape = escape ? () => hide() : null; lock(true); if (band) band.duck(true); paintBoard(bd); after && after(); row.querySelector('.main').focus({ preventScroll: true });
 }
-function hide() { ov.hidden = true; paused = false; last = 0; lock(false); cv.focus({ preventScroll: true }) }
-const portrait = (list, mood) => () => { const z = sized(card.querySelector('canvas')); if (z) list.forEach(([t, x, h]) => fruitIn(z.g, t, z.w*x, z.h - h/2 - 2, h, mood)) };
-const RULES = '<ul><li><b>Drag</b> to aim and let go to drop. Two of the same fruit merge into the next size.</li><li><b>Swap</b>: tap the next fruit to trade it with the one you’re holding.</li><li><b>Power-ups</b> sit under the crate. The tick list next to the fruit row holds <b>quests</b> that win you more.</li><li>The game ends if a fruit rests over the dashed line for 3 seconds.</li></ul>';
-const POWER_HELP = '<ul><li><b>Shake</b> jolts the whole crate.</li><li><b>Pluck</b> takes out one fruit you tap.</li><li><b>Ripen</b> grows one fruit you tap to the next size.</li><li><b>Star</b> hands you a star fruit that merges with whatever it touches first.</li><li><b>Sweep</b> clears every blueberry and cherry.</li></ul><p>You start with 2 of each. Losing tops you back up to 2, midnight Indian time brings 2 more of everything, and quests win you extra. What you don’t use, you keep.</p>';
+function hide() { ov.hidden = true; if (band) band.duck(false); paused = false; last = 0; lock(false); cv.focus({ preventScroll: true }) }
+const portrait = (list, mood) => () => { const z = sized(card.querySelector('.pic')); if (z) list.forEach(([t, x, h]) => fruitIn(z.g, t, z.w*x, z.h - h/2 - 2, h, mood)) };
+const RULES = '<ul><li><b>Drag</b> to aim and let go to drop. Two of the same fruit merge into the next size.</li><li><b>Swap</b>: tap the next fruit to trade it with the one you’re holding.</li><li><b>Power-ups</b> sit under the crate. <b>Quests</b>, next to the fruit row, win you more.</li><li>The game ends if a fruit rests over the dashed line for 3 seconds.</li></ul>';
+const POWER_HELP = '<ul><li><b>Shake</b> jolts the whole crate.</li><li><b>Pluck</b> takes out one fruit you tap.</li><li><b>Ripen</b> grows one fruit you tap to the next size.</li><li><b>Star</b> hands you a star fruit that merges with whatever it touches first.</li><li><b>Sweep</b> clears every blueberry and cherry.</li><li><b>Undo</b> takes back your last drop, merges and all.</li></ul><p>You start with 2 of each. Losing tops you back up to 2, midnight Indian time brings 2 more of everything, and quests win you extra. What you don’t use, you keep.</p>';
 function styles() { // each tile is a little window onto that style
   if (paused) return; if (armed) arm(0);
-  show('<h2>Art style</h2><div class="styles">' + STYLES.map(s => `<button data-style="${s.id}" aria-pressed="${s === S}"><canvas></canvas><b>${s.name}</b>${s.place}</button>`).join('') + '</div>', [['Close', null, true]], () => {
+  show('<h2>Art style</h2><div class="styles">' + STYLES.map(s => `<button data-style="${s.id}" aria-pressed="${s === S}"><canvas></canvas><b style="font-family:'${UI[s.id].font}'">${s.name}</b>${s.place}</button>`).join('') + '</div>', [['Close', null, true]], () => {
     card.querySelectorAll('[data-style]').forEach((b, i) => {
       const st = STYLES[i], z = sized(b.querySelector('canvas')); b.addEventListener('click', () => { audioInit(); hide(); setStyle(st); sfx.swap(); render(1) }); if (!z) return;
       const { g, w, h } = z; g.save(); g.scale(w/390, w/390); g.translate(0, -34); K = st.plant; st.scene(g, 390, 700, 10, 560); g.restore();
@@ -557,7 +589,7 @@ function styles() { // each tile is a little window onto that style
     K = S.plant;
   }, true);
 }
-function intro() { show('<h1>Fruit Crate</h1><canvas></canvas>' + RULES, [['Play', () => store.set('fc.seen', '1'), true]], portrait([[8, .25, 92], [9, .54, 116], [1, .8, 74]], 2)) }
+function intro() { show('<h1>Fruit Crate</h1><canvas class="pic"></canvas>' + RULES, [['Play', () => store.set('fc.seen', '1'), true]], portrait([[8, .25, 92], [9, .54, 116], [1, .8, 74]], 2)) }
 const until = t => { const m = Math.max(1, Math.ceil((t - Date.now())/6e4)), d = Math.floor(m/1440), h = Math.floor(m/60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m` };
 function quests(back) {
   if (armed) arm(0); notes.length = 0; $('toast').classList.remove('on'); newDay(); const all = [...me.daily, ...me.weekly], y = ov.hidden ? 0 : ov.scrollTop;
@@ -568,13 +600,13 @@ function quests(back) {
 }
 function menu() {
   if (over || paused) return; if (armed) arm(0); save();
-  show('<h2>Paused</h2>', [['Keep playing', null, true], [muted ? 'Turn sound on' : 'Turn sound off', () => { muted = !muted; store.set('fc.mute', muted ? '1' : '0'); if (!muted) { audioInit(); sfx.swap() } menu() }], ['Art style', styles], ['How to play', () => show('<h2>How to play</h2>' + RULES, [['Power-ups', () => show('<h2>Power-ups</h2>' + POWER_HELP, [['Back', menu, true]])], ['Back', menu, true]])],
+  show('<h2>Paused</h2>', [['Keep playing', null, true], ['Music: ' + (music ? 'on' : 'off'), () => { music = !music; store.set('fc.music', music ? '1' : '0'); audioInit(); if (band) band.play(music); menu() }], ['Sounds: ' + (muted ? 'off' : 'on'), () => { muted = !muted; store.set('fc.mute', muted ? '1' : '0'); if (!muted) { audioInit(); sfx.swap() } menu() }], ['Art style', styles], ['How to play', () => show('<h2>How to play</h2>' + RULES, [['Power-ups', () => show('<h2>Power-ups</h2>' + POWER_HELP, [['Back', menu, true]])], ['Back', menu, true]])],
     ['Start over', () => { if (!bodies.length) return newGame(); show('<h2>Start over?</h2><p>This crate and its score will be cleared. Your best score stays. Used power-ups only come back when you lose, at midnight or from quests.</p>', [['Keep playing', null, true], ['Start over', newGame]], null, true) }]], null, true);
 }
 function gameOver() {
   if (over) return; if (armed) arm(0); over = true; overT = 0; queued = pointer = null; sfx.over(); buzz([30, 60, 30]); store.set('fc.game', '');
   const record = score > startBest && score > 0, topped = have.some(h => h < REFILL); have = have.map(h => Math.max(h, REFILL)); track('game', 1); setPowers(); saveMe();
-  const summary = () => show(`<h2>${record ? 'New best score!' : 'Crate’s full!'}</h2><canvas></canvas><div class="big">${score}</div><p>${record ? (startBest ? 'Beat your old best of ' + startBest + '. ' : '') : 'Your best is ' + best + '. '}Biggest fruit: ${F[roundMax].n.toLowerCase()}.${roundCombo > 2 ? ' Longest chain: ' + roundCombo + '.' : ''}${topped ? ' Your power-ups are topped back up to 2 of each.' : ''}</p>`, [['Play again', newGame, true], [waiting() ? `Quests (${waiting()} to collect)` : 'Quests', () => quests(summary)]], portrait([[roundMax, .5, 116]], record ? 2 : 1));
+  const summary = () => show(`<h2>${record ? 'New best score!' : 'Crate’s full!'}</h2><canvas class="pic"></canvas><div class="big">${score}</div><p>${record ? (startBest ? 'Beat your old best of ' + startBest + '. ' : '') : 'Your best is ' + best + '. '}Biggest fruit: ${F[roundMax].n.toLowerCase()}.${roundCombo > 2 ? ' Longest chain: ' + roundCombo + '.' : ''}${topped ? ' Your power-ups are topped back up to 2 of each.' : ''}</p>`, [['Play again', newGame, true], [waiting() ? `Quests (${waiting()} to collect)` : 'Quests', () => quests(summary)]], portrait([[roundMax, .5, 116]], record ? 2 : 1));
   setTimeout(summary, 1300);
 }
 
@@ -594,15 +626,15 @@ addEventListener('keydown', e => {
   if (paused || (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter'))) return;
   const r = F[cur].r, k = e.key.toLowerCase();
   if (k === 'arrowleft') aimX = clamp(aimX - 14, r, W - r); else if (k === 'arrowright') aimX = clamp(aimX + 14, r, W - r);
-  else if ((k === ' ' || k === 'enter') && !e.repeat) { audioInit(); drop() } else if (k === 's' && !e.repeat) swap(); else if (k >= '1' && k <= '5' && !e.repeat) usePower(k - 1); else if (k === 'q' && !e.repeat) quests(); else if (k === 'a' && !e.repeat) { setStyle(STYLES[(STYLES.indexOf(S) + 1) % STYLES.length]) } else return;
+  else if ((k === ' ' || k === 'enter') && !e.repeat) { audioInit(); drop() } else if (k === 's' && !e.repeat) swap(); else if (k >= '1' && k <= '6' && !e.repeat) usePower(k - 1); else if (k === 'u' && !e.repeat) usePower(5); else if (k === 'q' && !e.repeat) quests(); else if (k === 'a' && !e.repeat) { setStyle(STYLES[(STYLES.indexOf(S) + 1) % STYLES.length]) } else return;
   e.preventDefault();
 });
 $('swap').addEventListener('click', () => { audioInit(); swap() });
-POWERS.forEach((id, i) => document.querySelector(`[data-power=${id}]`).addEventListener('click', () => { audioInit(); usePower(i) }));
+tools.forEach((b, i) => b.addEventListener('click', () => { audioInit(); usePower(i) }));
 $('style').addEventListener('click', () => { audioInit(); styles() });
 $('quests').addEventListener('click', () => { audioInit(); if (!over && !paused) quests() });
 $('menu').addEventListener('click', () => { audioInit(); menu() });
-document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save(); else saveMe(); if (ac) ac.suspend().catch(() => {}) } else { newDay(); if (S.scene === countryside && timeName() !== todName) { drawScene(); render(1) } } });
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save(); else saveMe(); if (ac) ac.suspend().catch(() => {}) } else { if (ac) audioInit(); newDay(); if (S.scene === countryside && timeName() !== todName) { drawScene(); render(1) } } });
 addEventListener('pagehide', () => { if (!over) save() });
 setInterval(() => { newDay(); if (!over && !paused) save() }, 3000);
 
@@ -618,8 +650,7 @@ function start(d) {
   dress(); newDay(); let s = d && d.v === 5 && Array.isArray(d.b) ? d : null;
   if (!s) try { s = JSON.parse(store.get('fc.game') || 'null') } catch (e) {}
   if (s && Array.isArray(s.b) && !s.o) { load(s); fit() } else newGame();
-  new ResizeObserver(fit).observe(stage); requestAnimationFrame(frame);
-  if (document.fonts) document.fonts.load('800 20px "M PLUS Rounded 1c"').then(drawChain, () => {});
+  new ResizeObserver(fit).observe(stage); requestAnimationFrame(frame); if (document.fonts) document.fonts.ready.then(drawControls);
   if (!store.get('fc.seen')) intro(); else if (bodies.length) menu();
 }
 window.FruitCrate = { fruitAt, F };

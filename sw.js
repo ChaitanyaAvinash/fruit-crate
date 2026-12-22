@@ -1,9 +1,17 @@
 // Fruit Crate offline cache. Bump the number whenever any file changes: installed
 // copies then download the full new set together, so versions never mix.
-const CACHE = 'fruit-crate-v7';
+const CACHE = 'fruit-crate-v8';
 const FILES = [
-  './', './index.html', './styles.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './fonts/m-plus-rounded-1c-latin-500-normal.woff2', './fonts/m-plus-rounded-1c-latin-800-normal.woff2'
+  './', './index.html', './styles.js', './ui.js', './music.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './fonts/m-plus-rounded-1c-latin-500-normal.woff2', './fonts/m-plus-rounded-1c-latin-800-normal.woff2',
+  './fonts/galindo-latin-400-normal.woff2',
+  './fonts/ravi-prakash-latin-400-normal.woff2',
+  './fonts/mochiy-pop-one-latin-400-normal.woff2',
+  './fonts/baloo-chettan-2-latin-800-normal.woff2',
+  './fonts/ma-shan-zheng-latin-400-normal.woff2',
+  './fonts/grenze-gotisch-latin-700-normal.woff2',
+  './fonts/bowlby-one-latin-400-normal.woff2',
+  './fonts/lilita-one-latin-400-normal.woff2'
 ];
 
 self.addEventListener('install', e => {
