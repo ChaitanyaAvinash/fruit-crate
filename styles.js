@@ -1,4 +1,4 @@
-// Fruit Crate art styles. Each one is an homage to a real tradition: its palette, line and ornament.
+// Fruit Crate art styles. The first is the game's own; the rest are each an homage to a real tradition: its palette, line and ornament.
 // Fruit is drawn at radius 100 around 0,0. `f` holds that fruit's colours: c fill, l line, a accent, h light.
 const TAU = Math.PI*2;
 let K = {}; // colours of stems and leaves in the style being drawn
@@ -190,6 +190,101 @@ const almond = (g, x, y, s, k) => { g.beginPath(); g.moveTo(x - s*15*k, y + 3); 
 const stems = (g, t, lw, f) => { if (OVER[t]) OVER[t](g, lw, f) };
 const scales = (g, t, lw, f) => { if (UNDER[t]) UNDER[t](g, lw, f) };
 
+/* ============================== Glowgrove ==============================
+   Fruit Crate's own look: a garden at midnight, where fruit is lit from inside and you can see its flesh. */
+const NIGHT = '#0a0f2c', halo = (g, x, y, r, c, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c + (a || 'cc')); q.addColorStop(1, c + '00'); g.fillStyle = q; g.fillRect(x - r, y - r, 2*r, 2*r) };
+function glowBody(g, t, lw, f, r) {
+  const ha = g.createRadialGradient(0, 0, 84, 0, 0, 126); ha.addColorStop(0, f.c + '88'); ha.addColorStop(1, f.c + '00'); g.fillStyle = ha; g.fillRect(-126, -126, 252, 252);
+  scales(g, t, lw*.7, { ...f, c: f.a }); const q = g.createRadialGradient(0, 8, 6, 0, 0, 108); q.addColorStop(0, f.h); q.addColorStop(.48, f.c); q.addColorStop(1, f.a); PATH[t](g); g.fillStyle = q; g.fill();
+  inside(g, t, () => {
+    const seg = { 2: 8, 4: 10, 5: 10 }[t], R = rng(t*31 + 7);
+    if (seg) for (let i = 0; i < seg; i++) { petal(g, 0, 0, 87, seg > 8 ? 29 : 36, (i + .5)/seg*TAU); g.globalAlpha = .34; g.fillStyle = f.h; g.fill(); g.globalAlpha = .55; g.strokeStyle = f.l; g.lineWidth = 2; g.stroke() }
+    g.globalAlpha = .6; if (t === 1 || t === 3) for (const s of [-1, 1]) for (const k of [34, 70, 98]) curve(g, [0, -88, s*k*1.25, -30, s*k*.62, 92], f.h, lw*.55);
+    if (t === 6) { DETAIL[6](g, lw, f); for (const k of [-60, -30, 30, 60]) curve(g, [k*.4, -92, k*1.5, 0, k*.4, 94], f.h, lw*.8) }
+    if (t === 7) DETAIL[7](g, lw, { ...f, a: f.h });
+    if (t === 8) { g.globalAlpha = .85; for (let i = 0; i < 46; i++) { const a = i*2.4, d = 52 + (i*17 % 42); g.save(); g.translate(Math.cos(a)*d, Math.sin(a)*d); g.rotate(a); g.beginPath(); g.ellipse(0, 0, 4, 2.4, 0, 0, TAU); g.fillStyle = '#4a0f5c'; g.fill(); g.restore() } }
+    if (t === 9) { g.globalAlpha = .8; DETAIL[9](g, lw*1.3, f); g.globalAlpha = .45; g.strokeStyle = f.h; g.lineWidth = 5; for (const k of [55, 90]) { g.beginPath(); g.ellipse(0, 0, k, 102, 0, 0, TAU); g.stroke() } }
+    if (t === 10) DETAIL[10](g, lw, f);
+    g.globalAlpha = 1; halo(g, 0, 10, 70, f.h, 'f0');
+    if (r > 30) for (let i = 0; i < 9; i++) { const a = R()*TAU, d = 62 + R()*26; g.globalAlpha = .5; disc(g, Math.cos(a)*d, Math.sin(a)*d, 1.6 + R()*2.6, '#ffffff') } // motes drifting in the juice
+    g.globalAlpha = .3; PATH[t](g); g.strokeStyle = f.l; g.lineWidth = 20; g.stroke(); g.globalAlpha = .6; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 87, .2*Math.PI, .62*Math.PI); g.stroke();
+    g.globalAlpha = .85; g.save(); g.translate(-46, -58); g.rotate(-.75); g.beginPath(); g.ellipse(0, 0, 20, 8, 0, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); g.restore(); disc(g, -70, -32, 4.5, '#ffffff'); g.globalAlpha = 1;
+  });
+  outline(g, t, f.l, lw*.8); stems(g, t, lw*.8, { ...f, c: f.a });
+}
+function mushroom(g, x, y, s, c, c2) {
+  halo(g, x, y - s*1.1, s*2.2, c, '66'); g.beginPath(); g.moveTo(x - s*.2, y - s); g.quadraticCurveTo(x - s*.12, y - s*.4, x - s*.28, y); g.lineTo(x + s*.28, y); g.quadraticCurveTo(x + s*.12, y - s*.4, x + s*.2, y - s); g.closePath(); g.fillStyle = '#b9cdf5'; g.fill();
+  const q = g.createLinearGradient(0, y - s*1.8, 0, y - s*.8); q.addColorStop(0, c2); q.addColorStop(1, c); g.beginPath(); g.moveTo(x - s*.85, y - s*.92); g.bezierCurveTo(x - s*.8, y - s*2, x + s*.8, y - s*2, x + s*.85, y - s*.92); g.quadraticCurveTo(x, y - s*.72, x - s*.85, y - s*.92); g.closePath(); g.fillStyle = q; g.fill();
+  g.globalAlpha = .75; for (const [dx, dy, r] of [[-.4, -1.2, .09], [0, -1.45, .12], [.38, -1.18, .1], [.05, -1.08, .07]]) disc(g, x + dx*s, y + dy*s, r*s, '#ffffff'); g.globalAlpha = 1;
+}
+function frond(g, x, y, len, lean, c, tip) { // a fern whose leaf tips glow
+  const n = 11, at = k => [x + lean*k*k, y - len*k]; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo(...at(i/12)); g.strokeStyle = c; g.lineWidth = 3.4; g.stroke();
+  for (let i = 1; i <= n; i++) { const k = i/n, [px, py] = at(k), l = len*.36*(1.05 - k); for (const s of [-1, 1]) { const a = -Math.PI/2 + s*(1.15 - k*.4) + lean/len*k; petal(g, px, py, l, l*.17, a); g.fillStyle = c; g.fill(); disc(g, px + Math.cos(a)*l, py + Math.sin(a)*l, 1.8, tip) } }
+}
+function glowScene(g, w, h, top, table) {
+  const sky = g.createLinearGradient(0, 0, 0, table); [['#0a0e33', 0], ['#17215e', .38], ['#23407f', .68], ['#2a7488', 1]].forEach(([c, p]) => sky.addColorStop(p, c)); g.fillStyle = sky; g.fillRect(0, 0, w, h); const R = rng(17);
+  for (let i = 0; i < w/6; i++) { g.globalAlpha = .35 + R()*.6; disc(g, R()*w, R()*table*.55, .7 + R()*1.1, '#dfe9ff') } g.globalAlpha = 1;
+  const mx = w*.76, my = top + 112; halo(g, mx, my, 150, '#bcd6ff', '77'); disc(g, mx, my, 42, '#f3f0dc'); for (const [x, y, r] of [[-14, -8, 9], [12, 10, 12], [14, -18, 5], [-8, 20, 5]]) disc(g, mx + x, my + y, r, '#dfdcc8');
+  // round treetops, darker as they come closer
+  [['#2a5a86', .62, 46], ['#1f4470', .74, 58], ['#163057', .87, 66]].forEach(([c, k, s], row) => { g.fillStyle = c; g.beginPath(); for (let x = -s + row*23; x < w + s; x += s*1.05) { const y = table*k - R()*34, q = s*(.75 + R()*.4); g.moveTo(x + q, y); g.arc(x, y, q, 0, TAU) } g.fill(); g.fillRect(0, table*k, w, h); for (let x = R()*30; x < w; x += 34 + R()*40) { const y = table*k + R()*30, col = ['#ff9ad1', '#ffd27a', '#8ff0d0'][R()*3 | 0]; halo(g, x, y, 9, col); disc(g, x, y, 2.6, col) } });
+  const e = Math.min(w*.3, 150); for (const [x, len, lean] of [[e*.1, 190, 60], [e*.45, 140, -34], [w - e*.1, 210, -64], [w - e*.5, 130, 30], [w*.5, 96, 20]]) frond(g, x, table + 6, len, lean, '#1f7a7a', '#a8ffe0');
+  for (const [x, s, c, c2] of [[e*.32, 42, '#ff7fc0', '#7a3fd0'], [e*.78, 26, '#ffb46a', '#e0457a'], [w - e*.35, 48, '#6fe8e0', '#2f6fe0'], [w - e*.85, 28, '#ff7fc0', '#7a3fd0'], [w*.42, 20, '#6fe8e0', '#2f6fe0'], [w*.6, 24, '#ffb46a', '#e0457a']]) mushroom(g, x, table + 4, s, c, c2);
+  // hanging vines with seed lanterns
+  for (let i = 0, n = Math.ceil(w/34); i <= n; i++) { const x = i*w/n, L = top + 14 + (i*47 % 5)*15, c = ['#ffd27a', '#ff9ad1', '#8ff0d0', '#a9c4ff'][i % 4]; curve(g, [x, 0, x + (i % 2 ? 7 : -7), L*.5, x, L], '#2b8a7a', 2); for (let y = 12; y < L - 8; y += 14) { petal(g, x, y, 10, 3.4, y % 28 ? .5 : 2.6); g.fillStyle = '#39a58c'; g.fill() } halo(g, x, L + 5, 20, c); disc(g, x, L + 5, 5.5, c); disc(g, x - 1.5, L + 3.5, 1.8, '#ffffff') }
+  for (let i = 0; i < w/13; i++) { const x = R()*w, y = top + 90 + R()*(table - top - 100), s = 5 + R()*8; halo(g, x, y, s, '#fff0a0'); disc(g, x, y, 1.6, '#fffbe0') }
+  const m = g.createLinearGradient(0, table, 0, h); m.addColorStop(0, '#164a58'); m.addColorStop(1, '#0a1c38'); g.fillStyle = m; g.fillRect(0, table, w, h); g.strokeStyle = '#3aa890'; g.lineWidth = 2; for (let x = 0; x < w; x += 7) curve(g, [x, table + 4, x + 2, table - 4, x + R()*10 - 5, table - 7 - R()*8], i7(x), 2);
+  for (let i = 0; i < w/9; i++) disc(g, R()*w, table + 10 + R()*(h - table), 1 + R()*1.2, '#8ff0d0');
+}
+const i7 = x => x % 3 ? '#2b8a7a' : '#3fb898';
+
+/* ============================== Kalamkari ==============================
+   Srikalahasti cloth: every line drawn with a bamboo pen, then filled with plant dyes on undyed cotton. */
+const KM = { cloth:'#f2e2bd', ink:'#35201a', madder:'#a83c2c', indigo:'#2f4d78', mustard:'#d6a03a', olive:'#74803c', rose:'#cf7a62' };
+function buta(g, x, y, s, ang, c, c2, c3, flip) { // the curled mango shape
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(flip ? -s : s, s); const p = k => { g.beginPath(); g.moveTo(0, 14*k); g.bezierCurveTo(-15*k, 14*k, -15*k, -6*k, -5*k, -13*k); g.bezierCurveTo(0, -19*k, 8*k, -22*k, 13*k, -17*k); g.bezierCurveTo(6*k, -16*k, 6*k, -10*k, 9*k, -4*k); g.bezierCurveTo(15*k, 6*k, 9*k, 14*k, 0, 14*k); g.closePath() };
+  p(1); fillLine(g, c, KM.ink, 1.4/s + .5); p(.64); fillLine(g, c2, KM.ink, 1/s + .2); flower(g, -1, 2, 6, 6, c3, KM.ink, null, 0, .34); g.restore();
+}
+function kalamBody(g, t, lw, f, r) {
+  const big = r > 45, mid = r > 28; scales(g, t, lw*.8, { ...f, l: KM.ink }); PATH[t](g); g.fillStyle = f.c; g.fill();
+  inside(g, t, () => {
+    const R = rng(t*53 + 5); g.globalAlpha = .16; for (let i = 0; i < 26; i++) { g.fillStyle = i % 2 ? f.a : '#fff4d8'; g.fillRect(-110 + R()*200, -110, 3 + R()*9, 220) } g.globalAlpha = 1; // dye takes unevenly
+    if (t === 6) DETAIL[6](g, lw, { ...f, a: KM.madder }); if (t === 9) DETAIL[9](g, lw, { ...f, a: KM.ink });
+    const m = mid ? 65 : 72; g.beginPath(); g.arc(0, 2, m, 0, TAU); fillLine(g, f.h, KM.ink, lw*.6); if (mid) { g.beginPath(); g.arc(0, 2, m - 5, 0, TAU); g.strokeStyle = KM.ink; g.lineWidth = lw*.3; g.stroke() }
+    if (mid) { // a creeper runs around the dyed band
+      const n = big ? 9 : 7, wave = a => 84 + Math.sin(a*n)*6; g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i/120*TAU, d = wave(a); g.lineTo(Math.cos(a)*d, 2 + Math.sin(a)*d) } g.strokeStyle = KM.cloth; g.lineWidth = 3; g.stroke();
+      for (let i = 0; i < n*2; i++) { const a = (i + .5)/(n*2)*TAU, up = i % 2, d = up ? 78 : 90, x = Math.cos(a)*d, y = 2 + Math.sin(a)*d; if (up || !big) { petal(g, x, y, 12, 4.4, a + (up ? 2.4 : -.8)); fillLine(g, KM.cloth, KM.ink, lw*.24) } else { flower(g, x, y, 10.5, 6, KM.cloth, i % 4 ? KM.madder : KM.mustard, KM.ink, lw*.24, .4) } }
+    }
+    g.strokeStyle = KM.ink; g.lineWidth = lw*.3; for (let i = 0; i < (mid ? 26 : 14); i++) { const a = (.12 + i/(mid ? 26 : 14)*.5)*Math.PI; g.beginPath(); g.moveTo(Math.cos(a)*102, Math.sin(a)*102); g.lineTo(Math.cos(a + .05)*(mid ? 93 : 82), Math.sin(a + .05)*(mid ? 93 : 82)); g.stroke() }
+  });
+  outline(g, t, KM.ink, lw*1.05); stems(g, t, lw*.85, f);
+}
+function peacock(g, x, y, s, flip) {
+  g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.lineJoin = 'round';
+  for (let i = 6; i >= 0; i--) { const a = (152 + i*11)*DEG, l = 92 - Math.abs(i - 2)*7; petal(g, -8, 2, l, 11, a); fillLine(g, i % 2 ? KM.olive : KM.indigo, KM.ink, 1.6); const ex = -8 + Math.cos(a)*l*.72, ey = 2 + Math.sin(a)*l*.72; disc(g, ex, ey, 6.4, KM.mustard); disc(g, ex, ey, 3.8, KM.madder); disc(g, ex, ey, 1.6, KM.cloth) }
+  shape(g, [-22,2, -14,-16, 6,-18, 14,-30, 18,-40, 12,-56, 24,-62, 36,-64, 38,-50, 32,-42, 28,-30, 34,-14, 24,2, 14,18, -12,18, -22,2]); fillLine(g, KM.indigo, KM.ink, 1.8);
+  petal(g, -14, 0, 32, 11, -.05); fillLine(g, KM.mustard, KM.ink, 1.5); for (let i = 0; i < 4; i++) curve(g, [-6 + i*6, -5, -3 + i*6, 0, -6 + i*6, 5], KM.ink, 1.1);
+  poly(g, [35, -56, 47, -51, 34, -49]); fillLine(g, KM.mustard, KM.ink, 1.3); disc(g, 28, -54, 3.4, KM.cloth); disc(g, 28.6, -54, 1.7, KM.ink); for (const a of [-1.9, -1.55, -1.2]) { curve(g, [24, -62, 24 + Math.cos(a)*8, -62 + Math.sin(a)*8, 24 + Math.cos(a)*16, -62 + Math.sin(a)*16], KM.ink, 1.4); disc(g, 24 + Math.cos(a)*17, -62 + Math.sin(a)*17, 2.6, KM.madder) }
+  for (const k of [-2, 8]) curve(g, [k, 16, k + 2, 24, k, 32], KM.ink, 2.2); g.restore();
+}
+function kalamScene(g, w, h, top, table) {
+  const { cloth, ink, madder, indigo, mustard, olive, rose } = KM, R = rng(29), cx0 = w/2, dye = [madder, indigo, mustard, rose]; g.fillStyle = cloth; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(120,80,40,.07)'; for (let i = 0; i < h/3; i++) g.fillRect(0, i*3, w, 1); for (let i = 0; i < w/3; i++) g.fillRect(i*3, 0, 1, h);
+  // tree of flowers: trunk, curling boughs, then leaves and blooms on top
+  const hgt = table - top, u = Math.min(w, 620), buds = [], bough = (x, y, a, len, wd, depth) => { const x2 = x + Math.cos(a)*len, y2 = y + Math.sin(a)*len, bend = (depth % 2 ? 1 : -1)*len*.22, mx = (x + x2)/2 - Math.sin(a)*bend, my = (y + y2)/2 + Math.cos(a)*bend; curve(g, [x, y, mx, my, x2, y2], ink, wd + 3); curve(g, [x, y, mx, my, x2, y2], '#8a5a34', wd); buds.push([x2, y2, a], [mx, my, a + 1.2]); if (depth) { bough(x2, y2, a - .5 - R()*.25, len*.76, wd*.66, depth - 1); bough(x2, y2, a + .5 + R()*.25, len*.76, wd*.66, depth - 1) } };
+  g.lineCap = 'round'; bough(cx0, table, -Math.PI/2, hgt*.3, 17, 0); buds.length = 0; for (const [k, a, l] of [[.28, -2.5, .24], [.28, -.64, .24], [.3, -1.95, .3], [.3, -1.2, .3]]) bough(cx0, table - hgt*k, a, Math.min(u*l*1.35, hgt*l*.8), 11, 2);
+  for (let y = top + 34, row = 0; y < top + hgt*.3; y += 44, row++) for (let x = row % 2*24; x < w + 24; x += 48) buds.push([x, y, R()*6]);
+  buds.forEach(([x, y, a], i) => { for (const d of [-.9, .2, 1.3]) { petal(g, x, y, 25, 7.5, a + d); fillLine(g, (i + (d > 1)) % 3 ? olive : '#98a04e', ink, 1.3); curve(g, [x, y, x + Math.cos(a + d)*10, y + Math.sin(a + d)*10, x + Math.cos(a + d)*20, y + Math.sin(a + d)*20], ink, .8) } });
+  buds.forEach(([x, y], i) => { const c = dye[i % 4]; if (i % 5 === 4) return buta(g, x, y, .9, R()*2 - 1, c, cloth, dye[(i + 1) % 4], i % 2); flower(g, x, y, 17, 8, c, cloth, ink, 1.2, .34); flower(g, x, y, 9.5, 8, i % 2 ? cloth : mustard, dye[(i + 1) % 4], ink, .9, .36) });
+  const s = clamp01(u/430); for (const f of [false, true]) peacock(g, f ? w - 62*s : 62*s, table - 32*s, s, f);
+  for (let i = 0; i*30 < w; i++) { const x = i*30 + 12; petal(g, x, table, 16, 4.5, -1.2); fillLine(g, olive, ink, 1.1); petal(g, x, table, 16, 4.5, -1.95); fillLine(g, olive, ink, 1.1) }
+  // borders: a creeper on madder between rows of pointed teeth
+  const border = (y, H, down) => { g.fillStyle = madder; g.fillRect(0, y, w, H); const my = y + H/2, n = Math.max(6, Math.round(w/44)), cw = w/n; if (H > 16) { g.beginPath(); for (let x = 0; x <= w; x += 4) g.lineTo(x, my + Math.sin(x/cw*Math.PI)*H*.2); g.strokeStyle = cloth; g.lineWidth = 2; g.stroke(); for (let i = 0; i < n; i++) flower(g, (i + .5)*cw, my, H*.32, 7, i % 2 ? mustard : cloth, indigo, ink, .9, .36) }
+    const e = down ? y + H : y, d = down ? 1 : -1; for (let i = 0, m = Math.round(w/14), k = w/m; i < m; i++) { poly(g, [i*k, e, (i + 1)*k, e, (i + .5)*k, e + d*11]); fillLine(g, i % 2 ? indigo : mustard, ink, 1.1) } g.strokeStyle = ink; g.lineWidth = 2.2; g.beginPath(); g.moveTo(0, e); g.lineTo(w, e); g.stroke() };
+  border(0, top + 5, true); g.fillStyle = indigo; g.fillRect(0, table, w, h - table); border(table, 26, false); g.strokeStyle = ink; g.beginPath(); g.moveTo(0, table + 26); g.lineTo(w, table + 26); g.stroke();
+  for (let y = table + 48, row = 0; y < h + 20; y += 30, row++) for (let x = row % 2*24; x < w + 24; x += 48) buta(g, x, y, .62, .2, cloth, madder, cloth, row % 2);
+}
+const clamp01 = v => Math.min(1, v);
+
 /* ============================== Kerala mural ==============================
    Five earth colours, dark contours, hatched edges, pearl garlands, lotus, and very wide eyes. */
 const KR = { red:'#b5342a', ochre:'#e3a43a', green:'#3f7f55', white:'#f8ecd2', black:'#2a1a17' };
@@ -216,41 +311,6 @@ function keralaScene(g, w, h, top, table) {
   const band = (y, H, flip) => { g.fillStyle = KR.red; g.fillRect(0, y, w, H); const n = Math.ceil(w/22); for (let i = 0; i <= n; i++) { petal(g, i*w/n, flip ? y : y + H, H*.8, 9, flip ? Math.PI/2 : -Math.PI/2); fillLine(g, i % 2 ? KR.ochre : KR.green, KR.black, 1.6) } for (let i = 0; i*9 < w; i++) disc(g, i*9 + 4, flip ? y + H - 3 : y + 4, 2.4, KR.white); g.strokeStyle = KR.black; g.lineWidth = 2.4; g.beginPath(); g.moveTo(0, flip ? y + H : y); g.lineTo(w, flip ? y + H : y); g.stroke() };
   band(0, top + 14, true); g.fillStyle = KR.red; g.fillRect(0, table, w, h - table); band(table, 30, false);
   g.fillStyle = '#8f2620'; g.fillRect(0, table + 30, w, h);
-}
-
-/* ============================== Thanjavur ==============================
-   Raised gold foil, set stones and pearls on deep red, under a cusped arch. */
-function gold(g, x0, y0, x1, y1) { const q = g.createLinearGradient(x0, y0, x1, y1); [['#8f5f12', 0], ['#f7dc83', .22], ['#c98f22', .42], ['#fff2b8', .56], ['#d49a2a', .74], ['#9a6816', 1]].forEach(([c, p]) => q.addColorStop(p, c)); return q }
-function gem(g, x, y, r, c, light) { disc(g, x, y, r*1.45, '#7a4d0c'); disc(g, x, y, r*1.28, '#f0c95c'); disc(g, x, y, r, c); disc(g, x, y, r*.62, light); disc(g, x - r*.3, y - r*.35, r*.26, '#fff') }
-const RUBY = ['#a50f2d', '#e8456a'], EMERALD = ['#0c6b4a', '#3cb887'], PEARL = ['#e6dccb', '#ffffff'], SAPPHIRE = ['#1b3f94', '#5f8be0'];
-function thanjavurBody(g, t, lw, f, r) {
-  scales(g, t, lw, f); const q = g.createRadialGradient(-26, -34, 8, 0, 0, 112); q.addColorStop(0, f.h); q.addColorStop(.45, f.c); q.addColorStop(1, f.a);
-  PATH[t](g); g.fillStyle = q; g.fill(); const au = gold(g, -100, -100, 100, 100);
-  inside(g, t, () => {
-    if (DETAIL[t] && t > 5 && t !== 8) DETAIL[t](g, lw*.8, f);
-    if (r > 28) {
-      g.strokeStyle = '#7a4d0c'; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 76, .12*Math.PI, .88*Math.PI); g.stroke(); g.strokeStyle = au; g.lineWidth = 9; g.stroke();
-      for (let i = 0; i <= 12; i++) { const a = (.12 + .76*i/12)*Math.PI; disc(g, Math.cos(a)*76, Math.sin(a)*76, 2.6, '#fff6cf') }
-      if (r > 45) for (const s of [-1, 1]) { scroll(g, s*78, 34, 13, s, '#7a4d0c', 5.5); scroll(g, s*78, 34, 13, s, '#f0c95c', 3) }
-    }
-  });
-  outline(g, t, '#5e3a0a', lw*2.5); outline(g, t, au, lw*1.8);
-  if (r > 36) for (let i = 0; i < 28; i++) { const a = i/28*TAU; disc(g, Math.cos(a)*100, Math.sin(a)*100, 1.9, '#fffbe0') }
-  if (r > 28) { const [c, l] = [RUBY, EMERALD, PEARL, SAPPHIRE][[2, 1, 0, 1, 0, 1, 3, 1, 1, 1, 0][t]]; gem(g, 0, 79, r > 45 ? 10 : 12, c, l) }
-  stems(g, t, lw, f);
-}
-function thanjavurScene(g, w, h, top, table) {
-  g.fillStyle = '#7d1522'; g.fillRect(0, 0, w, h);
-  for (let y = 0, row = 0; y < table; y += 26, row++) for (let x = row % 2*18; x < w + 18; x += 36) { flower(g, x, y, 6, 5, '#d9a63a', '#fff0b0', null, 0, .4) }
-  // green spandrels and a cusped gold arch
-  const cx0 = w/2, spring = top + 190, apex = top + 8, hw = w/2 - 10, lobes = 9, pts = []; for (let i = 0; i <= lobes; i++) { const a = Math.PI*(1 - i/lobes); pts.push([cx0 + Math.cos(a)*hw, spring - Math.sin(a)*(spring - apex)]) }
-  const arch = () => { g.moveTo(pts[0][0], h); g.lineTo(...pts[0]); for (let i = 1; i <= lobes; i++) { const [x0, y0] = pts[i-1], [x1, y1] = pts[i], mx = (x0 + x1)/2, my = (y0 + y1)/2, dx = mx - cx0, dy = my - spring, d = Math.hypot(dx, dy) || 1; g.quadraticCurveTo(mx + dx/d*30, my + dy/d*30, x1, y1) } g.lineTo(pts[lobes][0], h) };
-  g.save(); g.beginPath(); g.rect(0, 0, w, table); arch(); g.clip('evenodd'); g.fillStyle = '#12513f'; g.fillRect(0, 0, w, table); for (let i = 0; i < 26; i++) { const x = (i*61) % (w + 40) - 20, y = (i*47) % 210; scroll(g, x, y, 15, i % 2 ? 1 : -1, '#d9a63a', 2.6); disc(g, x, y, 3, '#fff0b0') } g.restore();
-  g.lineJoin = 'round'; for (const [c, lw] of [['#4d2c06', 19], [gold(g, 0, 0, w, spring), 15], ['#8f5f12', 7], ['#f7dc83', 4]]) { g.beginPath(); arch(); g.strokeStyle = c; g.lineWidth = lw; g.stroke() }
-  pts.forEach(([x, y], i) => gem(g, x, y, 6.5, ...(i % 2 ? EMERALD : RUBY)));
-  for (let y = spring + 26, i = 0; y < table; y += 30, i++) for (const x of [pts[0][0], pts[lobes][0]]) gem(g, x, y, 4.5, ...(i % 3 ? PEARL : RUBY));
-  g.fillStyle = gold(g, 0, 0, w, top); g.fillRect(0, 0, w, top + 4); for (let i = 0; i*18 < w; i++) gem(g, i*18 + 9, top + 3, 4, ...[RUBY, PEARL, EMERALD, PEARL][i % 4]);
-  g.fillStyle = gold(g, 0, table, w, h); g.fillRect(0, table, w, h - table); g.fillStyle = '#7d1522'; g.fillRect(0, table + 20, w, h); for (let i = 0; i*22 < w; i++) gem(g, i*22 + 11, table + 15, 4.5, ...[EMERALD, PEARL, RUBY, PEARL][i % 4]);
 }
 
 /* ============================== Shuimo and mogu ==============================
@@ -384,6 +444,20 @@ const P = rows => rows.map(([c, l, a, h, a2]) => ({ c, l, a, h, a2: a2 || a }));
 const CLASSIC = P([['#6d86ee','#2c3a8f','#4a5fce','#a3b4fa'],['#f5475b','#8a1530','#c92a45','#ff8d95'],['#a5dc58','#3f7324','#79b83a','#d0f192'],['#a56ad6','#4f2a7d','#7d47b0','#cb9ff0'],['#ffe052','#a3700c','#efb91e','#fff3a6'],['#ff9d3b','#a34a10','#ec7a1b','#ffc583'],['#ffc93f','#a04a1c','#ff7a55','#ffe796'],['#a87650','#573120','#855637','#c89a72'],['#f9609f','#8d1f57','#dd3c80','#ffa0c6'],['#ff9436','#96420f','#e4731c','#ffbf7c'],['#f4f27a','#7a7a14','#d3cf3c','#ffffd8']]);
 const PLANT = { twigL:'#5d3b22', twig:'#a5794a', leaf:'#6fbf4b', leafL:'#2f6b2c', tip:'#9ad45c', strawL:'#8a2b36', straw:'#ff7a66', flesh:'#fffaf0', water:'#cfeaf2', stem:'#8aa544', stemL:'#46602a' };
 const STYLES = [
+  { id:'glowgrove', name:'Glowgrove', place:'Fruit Crate original',
+    pal:P([['#4a78ff','#bcd2ff','#2333b0','#a9c8ff'],['#ff3d6e','#ffc2d0','#a60f4c','#ffa0b4'],['#74dc48','#deffc4','#1a8050','#d6ff9c'],['#a855ff','#e8ccff','#5520ac','#dcb0ff'],['#ffdc34','#fffbcc','#cf8410','#fff9ac'],['#ff8626','#ffe2bc','#c2360f','#ffd294'],['#ffb42c','#fff0bc','#e8403c','#ffec94'],['#bd8c68','#f6e4d0','#5c372e','#f6dac0'],['#ff4bae','#ffd2ee','#94147e','#ffbce6'],['#ff741a','#ffdcac','#aa260c','#ffd47c'],['#d8f7a0','#ffffff','#58c89c','#ffffff']]),
+    plant:{ ...PLANT, twigL:'#c9a98a', twig:'#7a5546', leaf:'#2fb48a', leafL:'#b4ffe0', tip:'#8ff0b0', strawL:'#ffd2ee', straw:'#ff5fae', flesh:'#fff8ea', water:'#a8f0ff', stem:'#3fa878', stemL:'#b4ffe0' },
+    css:{ ink:'#c4d8ff', paper:'#161d4c', coral:'#ffb45e', on:'#2a1235', deep:'#ffd27a', press:'#2c387a', page:'#0a0e33' }, veil:'rgba(12,18,56,.62)', game:{ line:'#ff8fb0', rope:'#8fb4e8', clip:'#ffb45e', spark:'#ffe07a', edge:NIGHT, text:'#ffffff' },
+    body:glowBody, scene:glowScene, frame:framed('#1b2763', '#86aef0', (g, x, y, w, h, i, up) => { const X = x + w/2, Y = y + h/2; if (i % 4 === 0) { const c = ['#ffd27a', '#ff9ad1', '#8ff0d0'][i/4 % 3]; halo(g, X, Y, 11, c); disc(g, X, Y, 3.2, c) } else { petal(g, X - (up ? 0 : 6), Y + (up ? 6 : 0), 12, 3.6, up ? -Math.PI/2 + (i % 2 ? .5 : -.5) : i % 2 ? .5 : -.5); g.fillStyle = '#2f8f92'; g.fill() } }),
+    face:styledFace({ dark:'#1a1038', mouth:'#7a1340', lip:'#ff8fb0', tear:'#c8f4ff', blush:(g, x, y) => { g.globalAlpha = .38; g.beginPath(); g.ellipse(x, y, 11, 7, 0, 0, TAU); g.fillStyle = '#ff3f7a'; g.fill(); g.globalAlpha = 1 }, eye(g, x, y, s, w, lx, ly, lw, f, small) { x += lx*3; y += ly*3; g.beginPath(); g.ellipse(x, y, w ? 9.5 : 11.5, w ? 12 : 15, 0, 0, TAU); g.fillStyle = '#1a1038'; g.fill(); if (!small) { g.beginPath(); g.ellipse(x, y + 7, 6.5, 4.6, 0, 0, TAU); g.fillStyle = f.c; g.fill() } disc(g, x - 3.4, y - 5, small ? 5 : 4.6, '#ffffff'); disc(g, x + 4, y + 2, 2, '#ffffff') } }) },
+  { id:'kalamkari', name:'Kalamkari', place:'Andhra Pradesh, India',
+    pal:P([['#3c5f94','#35201a','#28446e','#b9c8d4'],['#b23c2c','#35201a','#8a2a20','#eab8a0'],['#8a9a42','#35201a','#66752c','#dfe2a8'],['#7a4062','#35201a','#5a2c48','#dcb8c0'],['#e0b040','#35201a','#b88a24','#f8e6a6'],['#cc6a30','#35201a','#a24e20','#f4cb9c'],['#dc9838','#35201a','#b4742a','#f8dc9e'],['#855838','#35201a','#643e26','#dcbf9c'],['#c4545c','#35201a','#983c46','#f2c0b4'],['#c67a2e','#35201a','#9c5a1e','#f4d09a'],['#e8d880','#35201a','#b8a03c','#fbf4cc']]),
+    plant:{ ...PLANT, twigL:KM.ink, twig:'#8a5a34', leaf:'#7c8a40', leafL:KM.ink, tip:'#a8ae5a', strawL:KM.ink, straw:KM.madder, flesh:'#f8edcf', water:'#a8bcc4', stem:'#74803c', stemL:KM.ink },
+    css:{ ink:'#35201a', paper:'#faf0d4', coral:'#a83c2c', on:'#fff3d8', deep:'#9a3224', press:'#eed9a8', page:'#a83c2c' }, veil:'rgba(250,240,212,.84)', game:{ line:'#a83c2c', rope:'#35201a', clip:'#2f4d78', spark:'#f0c050' },
+    body:kalamBody, scene:kalamScene, frame:framed(KM.indigo, KM.ink, (g, x, y, w, h, i) => { if (i % 2) flower(g, x + w/2, y + h/2, 5.6, 6, i % 4 === 1 ? KM.cloth : KM.mustard, KM.madder, null, 0, .4); else disc(g, x + w/2, y + h/2, 1.7, KM.cloth) }),
+    face:styledFace({ dark:'#35201a', lw:.8, brow:.9, mouth:'#6a2018', lip:'#d8745e', tear:'#bcd0d8', eye(g, x, y, s, w, lx, ly, lw, f, small) { // fish-shaped, with the line running on past the corner
+      const k = w ? 1.12 : 1; g.beginPath(); g.moveTo(x - s*17, y + 3); g.quadraticCurveTo(x - s*2, y - 17*k, x + s*18, y - 2); g.quadraticCurveTo(x, y + 13*k, x - s*17, y + 3); g.closePath(); fillLine(g, '#fff8e4', '#35201a', lw*(small ? .7 : 1)); disc(g, x + lx*4, y - 2 + ly*2, w ? 5 : 7, '#35201a'); if (!small) { disc(g, x + lx*4 + 1.6, y - 4 + ly*2, 1.8, '#fff8e4'); curve(g, [x + s*17, y - 2, x + s*22, y - 4, x + s*26, y - 9], '#35201a', lw*.9) } },
+      smile(g, t, line, lw) { if (t === 7 || t === 9) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(0, 22); g.bezierCurveTo(s*8, 16, s*20, 32, s*30, 18); g.bezierCurveTo(s*24, 40, s*8, 34, 0, 27); g.closePath(); g.fillStyle = '#35201a'; g.fill() } line(t === 7 || t === 9 ? [-7, 36, 0, 42, 7, 36] : [[-12, 27, 0, 38, 12, 27], [-8, 29, 0, 36, 8, 29], [-12, 27, 2, 38, 15, 24]][t % 3]) } }) },
   { id:'kagenashi', name:'Kagenashi', place:'Japan', pal:CLASSIC, plant:PLANT,
     css:{ ink:'#4a2b3a', paper:'#fffaf0', coral:'#ff7a66', on:'#3a1420', deep:'#c93f3a', press:'#ffe6c9', page:'#7cc0f2' }, get veil() { return tod.veil }, game:{ line:'#e88a6a', rope:'#8a5230', clip:'#ff7a66', spark:'#ffe052' },
     body(g, t, lw, f) { // flat fills and thin lines in a dark version of each fruit's own colour
@@ -396,12 +470,6 @@ const STYLES = [
     css:{ ink:'#2a1a17', paper:'#f8ecd2', coral:'#b5342a', on:'#fff3d8', deep:'#9c2a22', press:'#efd9a8', page:'#b5342a' }, veil:'rgba(250,239,212,.82)', game:{ line:'#b5342a', rope:'#2a1a17', clip:'#3f7f55', spark:'#f0cd58' },
     body:keralaBody, scene:keralaScene, frame:framed('#b5342a', '#2a1a17', (g, x, y, w, h, i) => { disc(g, x + w/2, y + h/2, 4.6, '#2a1a17'); disc(g, x + w/2, y + h/2, 3.4, i % 3 ? '#f8ecd2' : '#e3a43a') }),
     face:styledFace({ dark:'#2a1a17', brow:1, lips:true, lip:'#c23a2e', mouth:'#5a1614', tear:'#d7eadf', eye(g, x, y, s, w, lx, ly, lw, f, small) { almond(g, x, y, s, w ? 1.08 : 1); fillLine(g, '#fffaf0', '#2a1a17', lw*(small ? .7 : 1)); disc(g, x + s*2 + lx*4, y - 1 + ly*2, w ? 5 : 7.2, '#2a1a17') } }) },
-  { id:'thanjavur', name:'Thanjavur', place:'South India',
-    pal:P([['#2f56b8','#14245c','#1c3680','#7fa2ee'],['#cf1f3c','#560a1a','#8f1029','#f77f8c'],['#5cae52','#1a4722','#35803a','#b2e39a'],['#7d3c9c','#33124a','#552470','#bd86d8'],['#f4cf4a','#6e4a08','#d29d1e','#fff0a8'],['#ee7d28','#6a2a08','#bd5412','#ffbf80'],['#f0a62c','#6e3408','#d8542c','#ffdf8c'],['#8a5636','#331a0c','#5f3820','#c48f66'],['#dd3f7c','#5e0f34','#a3225a','#f796ba'],['#ec8a26','#662c06','#bb5a10','#ffc678'],['#f2ee78','#5a5208','#c4b62a','#ffffd0']]),
-    plant:{ ...PLANT, twigL:'#4d2c06', twig:'#d9a63a', leaf:'#2f8a5c', leafL:'#0f3f2c', tip:'#5cae52', strawL:'#4d2c06', straw:'#cf1f3c', stem:'#4f8f45', stemL:'#1a4722' },
-    css:{ ink:'#4d1a14', paper:'#fff3d6', coral:'#d9a63a', on:'#3c1208', deep:'#9b1a2c', press:'#f6dc9c', page:'#7d1522' }, veil:'rgba(255,244,218,.86)', game:{ line:'#b01f36', rope:'#8f5f12', clip:'#d9a63a', spark:'#ffe79a' },
-    body:thanjavurBody, scene:thanjavurScene, frame:(g, W, H, T) => { for (const [x, y, w, h, up] of sides(W, H, T)) { g.beginPath(); g.rect(x + 1, y + 1, w - 2, h - 2); fillLine(g, up ? gold(g, x, 0, x + w, 0) : gold(g, 0, y, 0, y + h), '#4d2c06', 2); const n = Math.round((up ? h : w)/28); for (let i = 0; i < n; i++) { const p = (i + .5)/n; gem(g, up ? x + w/2 : p*w, up ? p*h : y + h/2, 3, ...(i % 3 ? PEARL : i % 2 ? RUBY : EMERALD)) } } },
-    face:styledFace({ dark:'#34121a', lw:.85, brow:.8, lip:'#d6324a', mouth:'#6e1024', blush:(g, x, y) => { g.globalAlpha = .28; disc(g, x, y, 10, '#ff5b6e'); g.globalAlpha = 1 }, eye(g, x, y, s, w, lx, ly, lw, f, small) { g.beginPath(); g.moveTo(x - s*13, y + 4); g.quadraticCurveTo(x, y - (w ? 23 : 19), x + s*15, y + 1); g.quadraticCurveTo(x + s, y + 14, x - s*13, y + 4); g.closePath(); fillLine(g, '#fffdf6', '#34121a', lw*(small ? .6 : .8)); disc(g, x + lx*3, y - 1 + ly*2, w ? 5 : 7, '#34121a'); disc(g, x + lx*3 - 2, y - 4 + ly*2, 2, '#fff') } }) },
   { id:'shuimo', name:'Shuimo ink wash', place:'China',
     pal:P([['#5f7196','#2b3654','#465878','#a7b5cf'],['#cf4a3c','#7a1e1a','#a93028','#eda08e'],['#92a862','#4a5a30','#718748','#ccd8a2'],['#84648e','#432e4e','#644870','#bda4c4'],['#e8c860','#94721c','#cda238','#f7e8ae'],['#e08a48','#8c441a','#c26a2a','#f5c494'],['#ebb458','#9c5a22','#d97c44','#f9dfa4'],['#8d7460','#43342a','#6b5545','#bfa892'],['#d8708c','#7e2e48','#b84e6c','#f0b0c0'],['#dd9046','#84421a','#bd6c28','#f4c892'],['#e6e29a','#7a7630','#c8c060','#faf8d8']]),
     plant:{ ...PLANT, twigL:'#2b2826', twig:'#5a4c40', leaf:'#4f6049', leafL:'#2e3a2c', tip:'#7f9560', strawL:'#2b2826', straw:'#cf4a3c', flesh:'#f7f0df', water:'#c9d4d2', stem:'#5f6f48', stemL:'#2e3a2c' },

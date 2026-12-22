@@ -1,6 +1,6 @@
 # Fruit Crate
 
-A drop-and-merge fruit puzzle for your phone, with seven art styles to switch between. Drag to aim, let go to drop. Two matching fruits merge into the next size up: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin.
+A drop-and-merge fruit puzzle for your phone, with eight art styles to switch between. Drag to aim, let go to drop. Two matching fruits merge into the next size up: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin.
 
 - **Swap** trades the fruit you're holding with the next one.
 - Five **power-ups** sit under the crate. You start with one of each, and making a dragon fruit or bigger earns another (three of a kind at most):
@@ -13,11 +13,12 @@ A drop-and-merge fruit puzzle for your phone, with seven art styles to switch be
 
 ## Art styles
 
-The palette button switches styles at any time, even mid-game. Each is an homage to a real tradition:
+The palette button switches styles at any time, even mid-game. The first is the game's own look, and the rest are homages to real traditions:
 
+- **Glowgrove** (Fruit Crate original, the default): a midnight garden where the fruit is lit from inside.
+- **Kalamkari** (Andhra Pradesh, India): Srikalahasti cloth painting, drawn with a bamboo pen and filled with plant dyes, with a flowering tree and peacocks.
 - **Kagenashi** (Japan): anime cels without shading. The countryside follows the time of day.
 - **Kerala mural** (South India): five earth colours, dark contours, wide eyes, lotus borders.
-- **Thanjavur** (South India): raised gold foil and set stones on deep red, under a cusped arch.
 - **Shuimo ink wash** (China): ink in many strengths, with "boneless" (mogu) colour washes for the fruit.
 - **Stained glass** (Gothic Europe): jewel-coloured glass held in lead, with a rose window.
 - **Ndebele** (South Africa): symmetrical house painting with black outlines on a white ground.

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Fruit Crate</title>
-<meta name="claude:search" content="Fruit Crate is a physics fruit-merging puzzle game for phones with seven switchable art styles based on real traditions: Japanese kagenashi anime, Kerala mural, Thanjavur gold painting, Chinese shuimo ink wash, Gothic stained glass, Ndebele house painting and Tenango embroidery. Aim and drop fruit into a crate; two matching fruits merge into the next size up, from blueberry to pumpkin. Power-ups: shake, pluck, ripen, star fruit and sweep. A drop-and-merge puzzle that installs as an offline app.">
-<meta name="theme-color" content="#ff7a66">
+<meta name="claude:search" content="Fruit Crate is a physics fruit-merging puzzle game for phones with eight switchable art styles: its own glowing midnight garden, Kalamkari from Andhra Pradesh, Japanese kagenashi anime, Kerala mural, Chinese shuimo ink wash, Gothic stained glass, Ndebele house painting and Tenango embroidery. Aim and drop fruit into a crate; two matching fruits merge into the next size up, from blueberry to pumpkin. Power-ups: shake, pluck, ripen, star fruit and sweep. A drop-and-merge puzzle that installs as an offline app.">
+<meta name="theme-color" content="#0a0e33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <style>
 @font-face{font-family:"M PLUS Rounded 1c";font-weight:800;font-display:swap;src:url(fonts/m-plus-rounded-1c-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"M PLUS Rounded 1c";font-weight:500;font-display:swap;src:url(fonts/m-plus-rounded-1c-latin-500-normal.woff2) format("woff2")}
-:root{color-scheme:light;--ink:#4a2b3a;--coral:#ff7a66;--paper:#fffaf0;--deep:#c93f3a;--on:#3a1420;--press:#ffe6c9;--page:#7cc0f2}
+:root{color-scheme:light;--ink:#c4d8ff;--coral:#ffb45e;--paper:#161d4c;--deep:#ffd27a;--on:#2a1235;--press:#2c387a;--page:#0a0e33}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;background:var(--page)}
 body{margin:0;height:100%;height:100dvh;display:flex;flex-direction:column;color:var(--ink);font:500 16px/1.45 "M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -304,7 +304,7 @@ function merge(a, b) {
 }
 function splash(x, y, t, n, r) { for (let i = 0; i < n && drops.length < 160; i++) { const a = Math.random()*TAU, s = 110 + Math.random()*260, d = r*.6; drops.push({ x: x + Math.cos(a)*d, y: y + Math.sin(a)*d, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: .4 + Math.random()*.35, r: 2 + Math.random()*4, t }) } }
 function burst(x, y, r) { bursts.push({ x, y, r, life: .28, rot: Math.random() }) }
-function pop(x, y, txt, size, col) { if (pops.length > 7) pops.shift(); pops.push({ x, y, txt, size, col: col || S.css.paper, life: 1 }) }
+function pop(x, y, txt, size, col) { if (pops.length > 7) pops.shift(); pops.push({ x, y, txt, size, col: col || S.game.text || S.css.paper, life: 1 }) }
 
 /* ============================== physics ==============================
    Position-based circles, ten substeps a frame, with friction that drives spin. */
@@ -425,7 +425,7 @@ function drawFruitBody(g, b, al) {
   drawFace(g, b.t, over || nearTop && danger > .2 ? 1 : b.joy > 0 ? 2 : 0, b.blink < 0, (dx*c - dy*s)/d, (dx*s + dy*c)/d);
   g.restore();
 }
-function label(g, txt, x, y, size, col) { g.font = `800 ${size}px ${FONT}`; const half = g.measureText(txt).width/2 + 6; x = clamp(x, half, W - half); g.lineJoin = 'round'; g.lineWidth = size*.24; g.strokeStyle = S.css.ink; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y) }
+function label(g, txt, x, y, size, col) { g.font = `800 ${size}px ${FONT}`; const half = g.measureText(txt).width/2 + 6; x = clamp(x, half, W - half); g.lineJoin = 'round'; g.lineWidth = size*.24; g.strokeStyle = S.game.edge || S.css.ink; g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y) }
 // where a straight drop would first touch
 function landing(x, r) { let y = H - r, hit = null; for (const b of bodies) { const dx = Math.abs(b.x - x), rr = b.r + r; if (dx < rr) { const yy = b.y - Math.sqrt(rr*rr - dx*dx); if (yy < y) { y = yy; hit = b } } } return { y, hit } }
 function render(al) {
@@ -452,11 +452,11 @@ function render(al) {
   for (const p of ghosts) { const k = 1 - p.life/.09; g.save(); g.translate(p.x + (p.tx - p.x)*k, p.y + (p.ty - p.y)*k); g.rotate(p.a); stamp(g, p.t, p.r/F[p.t].r*(1 - k*.4)); g.restore() }
   for (const b of bodies.slice().sort((a, b) => b.t - a.t)) drawFruitBody(g, b, al); // small fruit in front, so big leaves never hide it
   if (armed) {
-    if (target) for (const [c, lw] of [[S.css.ink, 8], [S.game.spark, 4]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(target.x, target.y, target.r + 5, 0, TAU); g.stroke() }
-    g.textAlign = 'center'; label(g, armed === 1 ? 'Tap a fruit to pluck it' : 'Tap a fruit to ripen it', W/2, DROPY + 4, 26, S.css.paper);
+    if (target) for (const [c, lw] of [[S.game.edge || S.css.ink, 8], [S.game.spark, 4]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.arc(target.x, target.y, target.r + 5, 0, TAU); g.stroke() }
+    g.textAlign = 'center'; label(g, armed === 1 ? 'Tap a fruit to pluck it' : 'Tap a fruit to ripen it', W/2, DROPY + 4, 26, S.game.text || S.css.paper);
   }
   // hand-drawn impact lines
-  g.lineCap = 'round'; for (const p of bursts) { const k = 1 - p.life/.28, n = 12; g.beginPath(); for (let i = 0; i < n; i++) { const a = p.rot + i/n*TAU, r1 = p.r*(1.08 + k*.4), r2 = r1 + p.r*(i % 2 ? .22 : .38)*(1 - k); g.moveTo(p.x + Math.cos(a)*r1, p.y + Math.sin(a)*r1); g.lineTo(p.x + Math.cos(a)*r2, p.y + Math.sin(a)*r2) } g.strokeStyle = S.css.ink; g.lineWidth = 7*(1 - k) + 1; g.stroke(); g.strokeStyle = S.game.spark; g.lineWidth = 4*(1 - k) + .5; g.stroke() }
+  g.lineCap = 'round'; for (const p of bursts) { const k = 1 - p.life/.28, n = 12; g.beginPath(); for (let i = 0; i < n; i++) { const a = p.rot + i/n*TAU, r1 = p.r*(1.08 + k*.4), r2 = r1 + p.r*(i % 2 ? .22 : .38)*(1 - k); g.moveTo(p.x + Math.cos(a)*r1, p.y + Math.sin(a)*r1); g.lineTo(p.x + Math.cos(a)*r2, p.y + Math.sin(a)*r2) } g.strokeStyle = (S.game.edge || S.css.ink); g.lineWidth = 7*(1 - k) + 1; g.stroke(); g.strokeStyle = S.game.spark; g.lineWidth = 4*(1 - k) + .5; g.stroke() }
   for (const p of drops) { g.beginPath(); g.arc(p.x, p.y, p.r*Math.min(1, p.life*4), 0, TAU); fillLine(g, F[p.t].c, F[p.t].l, 1.2) }
   g.textAlign = 'center';
   if (danger > .6 && culprit && !over) label(g, Math.ceil(FULL_AFTER - danger) || 1, culprit.x, Math.max(30, culprit.y - culprit.r - 10), 30, '#ff8d95');
@@ -501,7 +501,7 @@ function styles() { // each tile is a little window onto that style
   }, true);
 }
 function intro() { show('<h1>Fruit Crate</h1><canvas></canvas>' + RULES, [['Play', () => store.set('fc.seen', '4'), true]], portrait([[8, .25, 92], [9, .54, 116], [1, .8, 74]], 2)) }
-function news() { show('<h2>New in the crate</h2><canvas></canvas><p>Four new power-ups sit under the crate, and the paint palette up top switches between seven art styles.</p>' + POWER_HELP, [['Play', () => store.set('fc.seen', '4'), true]], portrait([[8, .27, 92], [9, .56, 112], [WILD, .82, 62]], 2)) }
+function news() { show('<h2>New in the crate</h2><canvas></canvas><p>Four new power-ups sit under the crate, and the paint palette up top switches between eight art styles.</p>' + POWER_HELP, [['Play', () => store.set('fc.seen', '4'), true]], portrait([[8, .27, 92], [9, .56, 112], [WILD, .82, 62]], 2)) }
 function menu() {
   if (over || paused) return; if (armed) arm(0); save();
   show('<h2>Paused</h2>', [['Keep playing', null, true], [muted ? 'Turn sound on' : 'Turn sound off', () => { muted = !muted; store.set('fc.mute', muted ? '1' : '0'); if (!muted) { audioInit(); sfx.swap() } menu() }], ['Art style', styles], ['How to play', () => show('<h2>How to play</h2>' + RULES, [['Power-ups', () => show('<h2>Power-ups</h2>' + POWER_HELP, [['Back', menu, true]])], ['Back', menu, true]])],
