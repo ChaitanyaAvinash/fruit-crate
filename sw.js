@@ -1,27 +1,29 @@
-// Fruit Crate offline cache. Bump CACHE whenever a file changes so installed copies update.
-const CACHE = 'fruit-crate-v2';
+// Fruit Crate offline cache. Bump the number whenever any file changes: installed
+// copies then download the full new set together, so versions never mix.
+const CACHE = 'fruit-crate-v3';
 const FILES = [
   './', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './fonts/m-plus-rounded-1c-latin-500-normal.woff2', './fonts/m-plus-rounded-1c-latin-800-normal.woff2'
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
-  self.skipWaiting();
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('fruit-crate-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
-// Serve from cache straight away (works offline), refresh the cache in the background when online.
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(caches.open(CACHE).then(async cache => {
     const hit = await cache.match(req, { ignoreSearch: true });
-    const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    return (await net) || (await cache.match('./index.html')) || Response.error();
+    if (hit) return hit;
+    try { return await fetch(req) } catch (err) {
+      return (req.mode === 'navigate' && await cache.match('./index.html')) || Response.error();
+    }
   }));
 });
