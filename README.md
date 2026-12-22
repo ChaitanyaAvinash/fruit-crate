@@ -1,17 +1,36 @@
 # Fruit Crate
 
-A drop-and-merge fruit puzzle for your phone, drawn in a flat kagenashi style. Drag to aim, let go to drop. Two matching fruits merge into the next size up: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin.
+A drop-and-merge fruit puzzle for your phone, with seven art styles to switch between. Drag to aim, let go to drop. Two matching fruits merge into the next size up: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin.
 
 - **Swap** trades the fruit you're holding with the next one.
-- **Shake** jolts the crate. You start with one and earn more by making a coconut or bigger (three at most).
+- Five **power-ups** sit under the crate. You start with one of each, and making a dragon fruit or bigger earns another (three of a kind at most):
+  - **Shake** jolts the whole crate.
+  - **Pluck** takes out one fruit you tap.
+  - **Ripen** grows one fruit you tap to the next size.
+  - **Star** hands you a star fruit that merges with whatever it touches first.
+  - **Sweep** clears every blueberry and cherry.
 - The game ends if a fruit rests over the dashed line for 3 seconds.
-- The countryside behind the crate follows the time of day.
+
+## Art styles
+
+The palette button switches styles at any time, even mid-game. Each is an homage to a real tradition:
+
+- **Kagenashi** (Japan): anime cels without shading. The countryside follows the time of day.
+- **Kerala mural** (South India): five earth colours, dark contours, wide eyes, lotus borders.
+- **Thanjavur** (South India): raised gold foil and set stones on deep red, under a cusped arch.
+- **Shuimo ink wash** (China): ink in many strengths, with "boneless" (mogu) colour washes for the fruit.
+- **Stained glass** (Gothic Europe): jewel-coloured glass held in lead, with a rose window.
+- **Ndebele** (South Africa): symmetrical house painting with black outlines on a white ground.
+- **Tenango stitch** (Hidalgo, Mexico): dense, bright Otomi embroidery of plants and animals.
+
+To add one, append an entry to `STYLES` in `styles.js`: colours for the ten fruits and the star, plus functions for the fruit body, face, backdrop and crate frame.
 
 It is a small web app with no dependencies. Once opened, it caches itself and plays offline.
 
 ## Files
 
-- `index.html`: the whole game (drawing, physics, sound, saving)
+- `index.html`: the game (rules, physics, sound, saving)
+- `styles.js`: the art styles
 - `sw.js`: service worker that caches the game for offline play. Bump `CACHE` whenever you change any file, or installed copies won't update.
 - `fonts/`: M PLUS Rounded 1c, with its licence
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png`: install settings and home screen icon
