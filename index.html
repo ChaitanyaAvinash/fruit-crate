@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Fruit Crate</title>
-<meta name="claude:search" content="Fruit Crate is a physics fruit-merging puzzle game for phones with eight switchable art styles: its own glowing midnight garden, Kalamkari from Andhra Pradesh, Japanese kagenashi anime, Kerala mural, Chinese shuimo ink wash, Gothic stained glass, Ndebele house painting and Tenango embroidery. Aim and drop fruit into a crate; two matching fruits merge into the next size up, from blueberry to pumpkin. Power-ups: shake, pluck, ripen, star fruit and sweep. A drop-and-merge puzzle that installs as an offline app.">
+<meta name="claude:search" content="Fruit Crate is a physics fruit-merging puzzle game for phones with eight switchable art styles: its own glowing midnight garden, Kalamkari from Andhra Pradesh, Japanese kagenashi anime, Kerala mural, Chinese shuimo ink wash, Gothic stained glass, Ndebele house painting and Tenango embroidery. Aim and drop fruit into a crate; two matching fruits merge into the next size up, from blueberry to pumpkin. Power-ups: shake, pluck, ripen, star fruit and sweep, won through daily and weekly quests. A drop-and-merge puzzle that installs as an offline app.">
 <meta name="theme-color" content="#0a0e33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,7 +54,25 @@ header button span{font-size:13px;line-height:1.1}
 main{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;cursor:crosshair}
 #game{display:block;outline:none}
 .chain{flex:none;width:100%;max-width:560px;margin:0 auto;padding:8px 12px 10px}
-.chain canvas{display:block;width:100%;height:42px}
+.chain canvas{display:block;flex:1;width:0;height:44px}
+.chain{display:flex;gap:8px}
+#quests{position:relative;flex:none;width:52px;height:44px;border:2px solid var(--ink);border-radius:14px;background:var(--paper);display:grid;place-items:center;padding:0}
+#quests:active{background:var(--press)}
+#quests svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#quests i{position:absolute;right:-5px;top:-7px;min-width:21px;height:21px;border-radius:11px;border:2px solid var(--ink);background:var(--coral);color:var(--on);font:800 13px/17px "M PLUS Rounded 1c",system-ui,sans-serif;text-align:center}
+#quests i:empty{display:none}
+.toast{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;padding:10px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--coral);color:var(--on);font-weight:800;font-size:15px;line-height:1.25;text-align:center;pointer-events:none;opacity:0;transform:translateY(16px);transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:none}
+.card h3{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px;font-size:18px;font-weight:800;line-height:1.2}
+.card h3 small{font-size:13px;font-weight:500}
+.quest{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;text-align:left;padding:9px 12px;border:2px solid var(--ink);border-radius:14px;margin:0 0 8px;font-size:15px;line-height:1.3}
+.quest small{font-size:13px;text-align:right}
+.quest progress{grid-column:1/-1;appearance:none;-webkit-appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--press)}
+.quest progress::-webkit-progress-bar{background:var(--press)}
+.quest progress::-webkit-progress-value{background:var(--coral)}
+.quest progress::-moz-progress-bar{background:var(--coral)}
+.card .quest button{grid-column:1/-1;min-height:44px;margin-top:4px;font-size:16px}
+.quest.got{opacity:.6}
 
 .ov{position:fixed;inset:0;background:rgba(52,30,48,.5);display:flex;padding:20px;z-index:5;overflow:auto}
 .ov[hidden]{display:none}
@@ -78,7 +96,7 @@ main{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:cente
 .styles button:last-child:nth-child(odd){grid-column:1/-1}
 .card button:active{background:var(--press)}
 @media (max-width:374px){#swap{width:58px}.col{display:none}header{gap:6px}}
-@media (max-height:700px){.tools button{height:44px}.tools{padding-top:8px}.chain{padding:7px 12px 7px}.chain canvas{height:36px}}
+@media (max-height:700px){.tools button{height:44px}.tools{padding-top:8px}.chain{padding:7px 12px 7px}.chain canvas{height:44px}}
 @media (orientation:landscape) and (max-height:500px){.tools{position:fixed;left:calc(12px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:64px;padding:0;grid-template-columns:1fr;gap:10px;margin:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -100,7 +118,8 @@ main{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:cente
   <button data-power="star" aria-label="Hold a star fruit that merges with anything"><svg viewBox="0 0 24 24"><path d="M12 3.200l2.600 5.700 6.200.7-4.600 4.200 1.300 6.100-5.500-3.100-5.500 3.100 1.300-6.100-4.600-4.200 6.200-.7z"/></svg><span>Star</span><i>1</i></button>
   <button data-power="sweep" aria-label="Sweep out every blueberry and cherry"><svg viewBox="0 0 24 24"><path d="M20 3.500l-7.500 8M9.800 10l4.700 4.700c-1.800 3.300-5.200 5.300-10.500 5.300 0-4.800 2.300-8.400 5.800-10zM8 20l1.500-3"/></svg><span>Sweep</span><i>1</i></button>
 </div>
-<div class="chain" id="chainBox"><canvas id="chain" role="img" aria-label="Merge order: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin"></canvas></div>
+<div class="chain" id="chainBox"><canvas id="chain" role="img" aria-label="Merge order: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin"></canvas><button id="quests" aria-label="Quests"><svg viewBox="0 0 24 24"><path d="M4 6.500l1.500 1.500L8 5.200M4 12.500L5.500 14 8 11.200M4 18.500L5.500 20 8 17.200M11.500 7H20M11.500 13H20M11.500 19H20"/></svg><i></i></button></div>
+<div class="toast" id="toast" role="status"></div>
 <div id="ov" class="ov" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 
 <script src="styles.js"></script>
@@ -113,7 +132,7 @@ const G = 1900, SUB = 10, ITER = 3, DT = 1 / 60, MU = .32, MUW = .55;
 // bounce of a hard landing, the speed it starts at, the most speed a pushed-apart pair may gain, and how close twins must be to merge
 const BOUNCE = .2, BOUNCE_AT = 160, SHOVE = 90, REACH = 2.5, SHAKE_TIME = .7;
 const FONT = '"M PLUS Rounded 1c",ui-rounded,"SF Pro Rounded",system-ui,sans-serif';
-const FULL_AFTER = 3, MAX_POWER = 3, GIFT = 8; // making this size or bigger earns a power-up
+const FULL_AFTER = 3, REFILL = 2, PILE = 9; // power-ups a lost game tops you back up to, and the most the midnight gift will pile up
 
 // r radius, up = how far art reaches above the centre (in radii). The art style adds the colours: c fill, l line, a accent, h light
 const F = [
@@ -131,6 +150,8 @@ const store = {
   get(k) { try { return localStorage.getItem(k) } catch (e) { return null } },
   set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }
 };
+// Changing this number wipes everything a player has saved, once.
+if (store.get('fc.from') !== '2') { try { Object.keys(localStorage).filter(k => k.startsWith('fc.')).forEach(k => localStorage.removeItem(k)) } catch (e) {} store.set('fc.from', '2') }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const easeBack = x => { x = clamp(x, 0, 1) - 1; return 1 + 2.9 * x * x * x + 1.9 * x * x };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -140,7 +161,7 @@ let drops = [], bursts = [], ghosts = [], pops = [];
 let score = 0, best = +store.get('fc.best') || 0, startBest = best, passedBest = false;
 let maxTier = +store.get('fc.max') || 0, roundMax = 0, roundCombo = 0;
 let cur = 0, next = 0, bag = [];
-const POWERS = ['shake', 'pluck', 'ripen', 'star', 'sweep'], NAMES = ['Shake', 'Pluck', 'Ripen', 'Star', 'Sweep']; let have = [1, 1, 1, 1, 1], armed = 0, target = null; // armed: 1 or 2 while choosing a fruit
+const POWERS = ['shake', 'pluck', 'ripen', 'star', 'sweep'], NAMES = ['Shake', 'Pluck', 'Ripen', 'Star', 'Sweep']; let have = POWERS.map(() => REFILL), armed = 0, target = null, usedPower = false; // armed: 1 or 2 while choosing a fruit
 let aimX = W / 2, aimShow = W / 2, pointer = null, queued = null, cool = 0, holdPop = 1;
 let danger = 0, culprit = null, over = false, overT = 0, paused = false, touched = false;
 let clock = 0, lastMerge = -9, combo = 0, quake = 0, shaking = 0, uid = 0;
@@ -217,25 +238,26 @@ function setScore(bump) {
   $('best').textContent = best;
   if (bump && !reduce) { const p = $('score'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump') }
 }
-function setPowers() { POWERS.forEach((id, i) => { const b = document.querySelector(`[data-power=${id}]`); b.querySelector('i').textContent = have[i]; b.disabled = !have[i]; if (i === 1 || i === 2) b.setAttribute('aria-pressed', armed === i) }) }
+function setPowers() { POWERS.forEach((id, i) => { const b = document.querySelector(`[data-power=${id}]`); b.querySelector('i').textContent = have[i]; b.disabled = !have[i]; if (i === 1 || i === 2) b.setAttribute('aria-pressed', armed === i) }); const n = waiting(); $('quests').querySelector('i').textContent = n || ''; $('quests').setAttribute('aria-label', n ? `Quests, ${n} to collect` : 'Quests') }
 function pickHeight() { const a = stage.clientWidth - 12, b = stage.clientHeight; return a > 0 && b > 0 ? Math.round(clamp((W + 2*T)*b/a - T, 640, 690)) : 660 }
 function newGame() {
   bodies = []; born = []; drops = []; bursts = []; ghosts = []; pops = []; bag = [];
-  score = roundMax = roundCombo = 0; startBest = best; passedBest = false; have = [1, 1, 1, 1, 1]; armed = 0; target = null; cur = Math.random()*3 | 0; next = draw1();
+  score = roundMax = roundCombo = 0; startBest = best; passedBest = false; usedPower = false; armed = 0; target = null; cur = Math.random()*3 | 0; next = draw1();
   cool = danger = overT = combo = holdPop = 0; culprit = queued = null; shaking = 0; over = false; H = pickHeight();
   setScore(); setPowers(); fit(); save();
 }
-function snap() { return { v: 4, b: bodies.map(b => [b.t, +b.x.toFixed(1), +b.y.toFixed(1), +b.a.toFixed(2)]), s: score, c: cur, n: next, o: over, m: roundMax, k: have, h: H, g: bag, sb: startBest, cb: roundCombo } }
-function save() { store.set('fc.game', JSON.stringify(snap())) }
-function load(d) { // also reads saves from earlier versions
-  H = clamp(+d.h || 600, 500, 700); const tier = v => F[v] ? v | 0 : 0, count = v => clamp(v | 0, 0, MAX_POWER);
+function snap() { return { v: 5, b: bodies.map(b => [b.t, +b.x.toFixed(1), +b.y.toFixed(1), +b.a.toFixed(2)]), s: score, c: cur, n: next, o: over, m: roundMax, u: usedPower, h: H, g: bag, sb: startBest, cb: roundCombo } }
+function save() { store.set('fc.game', JSON.stringify(snap())); saveMe() }
+function load(d) {
+  H = clamp(+d.h || 600, 500, 700); const tier = v => F[v] ? v | 0 : 0;
   bodies = d.b.filter(a => Array.isArray(a) && F[a[0]] && isFinite(a[1]) && isFinite(a[2])).map(a => body(a[0], clamp(a[1], 0, W), clamp(a[2], 0, H), +a[3] || 0));
-  score = d.s | 0; cur = tier(d.c); next = tier(d.n); roundMax = tier(d.m); roundCombo = d.cb | 0; have = Array.isArray(d.k) ? POWERS.map((_, i) => count(d.k[i])) : [count(d.k ?? 1), 1, 1, 1, 1]; armed = 0;
+  score = d.s | 0; cur = tier(d.c); next = tier(d.n); roundMax = tier(d.m); roundCombo = d.cb | 0; usedPower = !!d.u; armed = 0;
   bag = Array.isArray(d.g) ? d.g.filter(v => BAG.includes(v)) : []; startBest = d.sb ?? best; passedBest = score > startBest;
   setScore(); setPowers();
 }
 function drop() {
   if (over || paused) return;
+  if (!touched && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); // ask the browser not to clear saves
   touched = true; if (armed) arm(0);
   if (cool > 0) { queued = aimX; return } // remember a quick second tap
   const r = F[cur].r, b = body(cur, clamp(aimX, r, W - r), DROPY, 0);
@@ -244,7 +266,7 @@ function drop() {
 }
 function swap() { if (over || paused) return; [cur, next] = [next, cur]; holdPop = 0; sfx.swap(); drawNext(); save() }
 // Every power-up is spent only if it does something.
-function spend(i) { have[i]--; touched = true; setPowers(); save() }
+function spend(i) { have[i]--; usedPower = true; touched = true; setPowers(); save() }
 function arm(i) { armed = i; target = null; setPowers() }
 function usePower(i) {
   if (over || paused || !have[i] || shaking > 0) return;
@@ -273,10 +295,6 @@ function sweep() {
   const small = bodies.filter(b => b.t < 2); if (!small.length) return hint('No blueberries or cherries to sweep');
   small.forEach(remove); sfx.sweep(); buzz(20); spend(4);
 }
-function gift(x, y) { // whichever power-up you have fewest of
-  const low = Math.min(...have); if (low >= MAX_POWER) return; const list = POWERS.map((_, i) => i).filter(i => have[i] === low), i = list[Math.random()*list.length | 0];
-  have[i]++; setPowers(); pop(x, y + 30, '+1 ' + NAMES[i], 24, '#a5dcf5');
-}
 function grown(t) { // note the biggest fruit so far
   if (t > roundMax) roundMax = t;
   if (t > maxTier) { maxTier = t; store.set('fc.max', t); drawChain(); if (t >= 5) pop(W/2, LINE + 30, 'First ' + F[t].n.toLowerCase() + '!', 26, F[t].h) }
@@ -284,7 +302,7 @@ function grown(t) { // note the biggest fruit so far
 // twins merge, and a star fruit merges with anything but another star
 const pair = (a, b) => a === b ? a !== WILD : a === WILD || b === WILD;
 function merge(a, b) {
-  a.dead = b.dead = true;
+  a.dead = b.dead = true; const was = score;
   if (a.t === WILD) [a, b] = [b, a]; const wild = b.t === WILD, k = wild ? 0 : .5, x = a.x + (b.x - a.x)*k, y = a.y + (b.y - a.y)*k; // a star is absorbed where the other fruit sits
   combo = clock - lastMerge < .9 ? combo + 1 : 1; lastMerge = clock; roundCombo = Math.max(roundCombo, combo);
   const mult = 1 + .25*(Math.min(combo, 9) - 1);
@@ -297,14 +315,53 @@ function merge(a, b) {
     n.r = Math.max(a.r, b.r); n.w = (a.w + b.w)/2; n.joy = .9; n.bzv = 6; born.push(n); score += p;
     splash(x, y, a.t, 6 + t*2, a.r); if (wild) splash(b.x, b.y, WILD, 14, b.r); burst(x, y, F[t].r); pop(x, y, '+' + p, 18 + t*1.7);
     if (combo >= 3) pops = pops.filter(p => !p.txt.endsWith('row!')), pop(x, y - F[t].r*.5 - 24, combo + ' in a row!', 22, S.game.spark);
-    grown(t); if (t >= 7) quake = 6; if (t >= GIFT) gift(x, y);
+    grown(t); if (t >= 7) quake = 6; track('make' + t, 1);
     sfx.merge(t); buzz(t >= 6 ? 25 : 10);
   }
+  track('merge', 1); track('points', score - was); track('score', score, true); track('combo', combo, true); track('style', S.id); if (!usedPower) track('clean', score, true);
   setScore(true);
 }
 function splash(x, y, t, n, r) { for (let i = 0; i < n && drops.length < 160; i++) { const a = Math.random()*TAU, s = 110 + Math.random()*260, d = r*.6; drops.push({ x: x + Math.cos(a)*d, y: y + Math.sin(a)*d, vx: Math.cos(a)*s, vy: Math.sin(a)*s - 120, life: .4 + Math.random()*.35, r: 2 + Math.random()*4, t }) } }
 function burst(x, y, r) { bursts.push({ x, y, r, life: .28, rot: Math.random() }) }
 function pop(x, y, txt, size, col) { if (pops.length > 7) pops.shift(); pops.push({ x, y, txt, size, col: col || S.game.text || S.css.paper, life: 1 }) }
+
+/* ============================== power-up pile and quests ==============================
+   Kept between games. Days turn over at midnight Indian time, weeks on Monday.
+   A finished quest is never lost: if it was not collected, the next day collects it. */
+const DAY = 864e5, IST = 198e5, today = () => Math.floor((Date.now() + IST)/DAY), weekOf = d => Math.floor((d + 3)/7), startsAt = d => d*DAY - IST;
+const DAILY = [
+  ['merge', 150, 'Make 150 merges'], ['points', 3000, 'Score 3,000 points in all'], ['score', 2000, 'Score 2,000 in one crate'], ['clean', 1500, 'Score 1,500 in one crate without power-ups'],
+  ['combo', 5, 'Merge 5 in a row'], ['make5', 20, 'Make 20 oranges'], ['make6', 9, 'Make 9 mangoes'], ['make7', 4, 'Make 4 coconuts'], ['game', 2, 'Fill 2 crates'], ['style', 2, 'Merge fruit in 2 art styles']
+], WEEKLY = [
+  ['merge', 1000, 'Make 1,000 merges'], ['points', 20000, 'Score 20,000 points in all'], ['score', 4000, 'Score 4,000 in one crate'], ['clean', 2500, 'Score 2,500 in one crate without power-ups'],
+  ['combo', 8, 'Merge 8 in a row'], ['make8', 6, 'Make 6 dragon fruits'], ['make9', 1, 'Make a pumpkin'], ['style', 5, 'Merge fruit in 5 art styles'], ['daily', 10, 'Finish 10 daily quests']
+];
+function deal(pool, seed) { // three different quests, the same ones for everybody that day
+  const R = rng(seed*7919 + 13), left = pool.slice(); for (let i = 0; i < 5; i++) R();
+  return [0, 1, 2].map(() => { const [k, goal, text] = left.splice(R()*left.length | 0, 1)[0]; return { k, goal, text, n: 0, r: R()*POWERS.length | 0 } });
+}
+let me = null; try { me = JSON.parse(store.get('fc.me') || 'null') } catch (e) {}
+if (me && Array.isArray(me.p) && Array.isArray(me.daily) && Array.isArray(me.weekly)) have = POWERS.map((_, i) => Math.max(0, me.p[i] | 0));
+else { const d = today(); me = { day: d, week: weekOf(d), daily: deal(DAILY, d), weekly: deal(WEEKLY, weekOf(d)) } }
+function saveMe() { me.p = have; store.set('fc.me', JSON.stringify(me)) }
+const ready = q => q.n >= q.goal && !q.got, waiting = () => [...me.daily, ...me.weekly].filter(ready).length;
+const prize = q => me.weekly.includes(q) ? '+1 of everything' : '+2 ' + NAMES[q.r];
+function collect(q) { if (!ready(q)) return; if (me.weekly.includes(q)) have = have.map(h => h + 1); else have[q.r] += 2; q.got = true }
+function track(kind, n, most) {
+  for (const list of [me.daily, me.weekly]) for (const q of list) {
+    if (q.k !== kind || q.n >= q.goal) continue;
+    if (kind === 'style') { q.s = q.s || []; if (!q.s.includes(n)) q.s.push(n); q.n = q.s.length } else q.n = most ? Math.max(q.n, n) : q.n + n;
+    if (q.n >= q.goal) { q.n = q.goal; toast('Quest done! ' + q.text); sfx.big(); if (list === me.daily) track('daily', 1); setPowers(); saveMe() }
+  }
+}
+function newDay() { // runs every few seconds and whenever the game is opened
+  const d = today(), w = weekOf(d); if (d <= me.day) return;
+  const left = waiting(); me.daily.concat(w > me.week ? me.weekly : []).forEach(collect);
+  have = have.map(h => Math.max(h, Math.min(PILE, h + 2*(d - me.day)))); me.day = d; me.daily = deal(DAILY, d); if (w > me.week) { me.week = w; me.weekly = deal(WEEKLY, w) }
+  setPowers(); saveMe(); toast('Midnight gift: 2 more of every power-up, and new quests' + (left ? '. Finished quests were collected for you' : ''));
+}
+const notes = []; let noteT = 0;
+function toast(txt) { if (txt) notes.push(txt); if (noteT || !notes.length) return; const el = $('toast'); el.textContent = notes.shift(); el.classList.add('on'); noteT = setTimeout(() => { el.classList.remove('on'); noteT = setTimeout(() => { noteT = 0; toast() }, 250) }, 2800) }
 
 /* ============================== physics ==============================
    Position-based circles, ten substeps a frame, with friction that drives spin. */
@@ -478,7 +535,7 @@ function drawChain() {
 
 /* ============================== dialogs ============================== */
 const ov = $('ov'), card = $('card'); let onEscape = null;
-const lock = on => { for (const id of ['head', 'stage', 'tools']) $(id).inert = on };
+const lock = on => { for (const id of ['head', 'stage', 'tools', 'chainBox']) $(id).inert = on };
 function show(html, buttons, after, escape) {
   card.innerHTML = html; const row = document.createElement('div'); row.className = 'row';
   buttons.forEach(([text, fn, main]) => { const b = document.createElement('button'); b.textContent = text; if (main) b.className = 'main'; b.addEventListener('click', () => { audioInit(); hide(); fn && fn() }); row.appendChild(b) });
@@ -487,8 +544,8 @@ function show(html, buttons, after, escape) {
 }
 function hide() { ov.hidden = true; paused = false; last = 0; lock(false); cv.focus({ preventScroll: true }) }
 const portrait = (list, mood) => () => { const z = sized(card.querySelector('canvas')); if (z) list.forEach(([t, x, h]) => fruitIn(z.g, t, z.w*x, z.h - h/2 - 2, h, mood)) };
-const RULES = '<ul><li><b>Drag</b> to aim and let go to drop. Two of the same fruit merge into the next size.</li><li><b>Swap</b>: tap the next fruit to trade it with the one you’re holding.</li><li><b>Power-ups</b> sit under the crate. You start with one of each, and making a dragon fruit or bigger earns another.</li><li>The game ends if a fruit rests over the dashed line for 3 seconds.</li></ul>';
-const POWER_HELP = '<ul><li><b>Shake</b> jolts the whole crate.</li><li><b>Pluck</b> takes out one fruit you tap.</li><li><b>Ripen</b> grows one fruit you tap to the next size.</li><li><b>Star</b> hands you a star fruit that merges with whatever it touches first.</li><li><b>Sweep</b> clears every blueberry and cherry.</li></ul><p>You start with one of each. Making a dragon fruit or bigger earns another, up to three of a kind.</p>';
+const RULES = '<ul><li><b>Drag</b> to aim and let go to drop. Two of the same fruit merge into the next size.</li><li><b>Swap</b>: tap the next fruit to trade it with the one you’re holding.</li><li><b>Power-ups</b> sit under the crate. The tick list next to the fruit row holds <b>quests</b> that win you more.</li><li>The game ends if a fruit rests over the dashed line for 3 seconds.</li></ul>';
+const POWER_HELP = '<ul><li><b>Shake</b> jolts the whole crate.</li><li><b>Pluck</b> takes out one fruit you tap.</li><li><b>Ripen</b> grows one fruit you tap to the next size.</li><li><b>Star</b> hands you a star fruit that merges with whatever it touches first.</li><li><b>Sweep</b> clears every blueberry and cherry.</li></ul><p>You start with 2 of each. Losing tops you back up to 2, midnight Indian time brings 2 more of everything, and quests win you extra. What you don’t use, you keep.</p>';
 function styles() { // each tile is a little window onto that style
   if (paused) return; if (armed) arm(0);
   show('<h2>Art style</h2><div class="styles">' + STYLES.map(s => `<button data-style="${s.id}" aria-pressed="${s === S}"><canvas></canvas><b>${s.name}</b>${s.place}</button>`).join('') + '</div>', [['Close', null, true]], () => {
@@ -500,17 +557,25 @@ function styles() { // each tile is a little window onto that style
     K = S.plant;
   }, true);
 }
-function intro() { show('<h1>Fruit Crate</h1><canvas></canvas>' + RULES, [['Play', () => store.set('fc.seen', '4'), true]], portrait([[8, .25, 92], [9, .54, 116], [1, .8, 74]], 2)) }
-function news() { show('<h2>New in the crate</h2><canvas></canvas><p>Four new power-ups sit under the crate, and the paint palette up top switches between eight art styles.</p>' + POWER_HELP, [['Play', () => store.set('fc.seen', '4'), true]], portrait([[8, .27, 92], [9, .56, 112], [WILD, .82, 62]], 2)) }
+function intro() { show('<h1>Fruit Crate</h1><canvas></canvas>' + RULES, [['Play', () => store.set('fc.seen', '1'), true]], portrait([[8, .25, 92], [9, .54, 116], [1, .8, 74]], 2)) }
+const until = t => { const m = Math.max(1, Math.ceil((t - Date.now())/6e4)), d = Math.floor(m/1440), h = Math.floor(m/60) % 24; return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m` };
+function quests(back) {
+  if (armed) arm(0); notes.length = 0; $('toast').classList.remove('on'); newDay(); const all = [...me.daily, ...me.weekly], y = ov.hidden ? 0 : ov.scrollTop;
+  const row = q => `<div class="quest${q.got ? ' got' : ''}"><span>${q.text}</span><small>${q.got ? 'Collected' : prize(q)}</small>${q.got ? '' : ready(q) ? `<button class="main" data-quest="${all.indexOf(q)}">Collect ${prize(q)}</button>` : `<progress max="${q.goal}" value="${q.n}" aria-label="${q.text}"></progress><small style="grid-column:1/-1;text-align:left">${q.n.toLocaleString('en-IN')} of ${q.goal.toLocaleString('en-IN')}</small>`}</div>`;
+  show(`<h2>Quests</h2><h3>Today <small>new in ${until(startsAt(me.day + 1))}</small></h3>${me.daily.map(row).join('')}<h3>This week <small>new in ${until(startsAt((me.week + 1)*7 - 3))}</small></h3>${me.weekly.map(row).join('')}<p>You also get 2 more of every power-up at midnight.</p>`, [['Close', back || null, true]], () => {
+    card.querySelectorAll('[data-quest]').forEach(b => b.addEventListener('click', () => { audioInit(); collect(all[b.dataset.quest]); sfx.ripen(); buzz(15); setPowers(); saveMe(); quests(back) })); ov.scrollTop = y;
+  }, !back);
+}
 function menu() {
   if (over || paused) return; if (armed) arm(0); save();
   show('<h2>Paused</h2>', [['Keep playing', null, true], [muted ? 'Turn sound on' : 'Turn sound off', () => { muted = !muted; store.set('fc.mute', muted ? '1' : '0'); if (!muted) { audioInit(); sfx.swap() } menu() }], ['Art style', styles], ['How to play', () => show('<h2>How to play</h2>' + RULES, [['Power-ups', () => show('<h2>Power-ups</h2>' + POWER_HELP, [['Back', menu, true]])], ['Back', menu, true]])],
-    ['Start over', () => { if (!bodies.length) return newGame(); show('<h2>Start over?</h2><p>This crate and its score will be cleared. Your best score stays.</p>', [['Keep playing', null, true], ['Start over', newGame]], null, true) }]], null, true);
+    ['Start over', () => { if (!bodies.length) return newGame(); show('<h2>Start over?</h2><p>This crate and its score will be cleared. Your best score stays. Used power-ups only come back when you lose, at midnight or from quests.</p>', [['Keep playing', null, true], ['Start over', newGame]], null, true) }]], null, true);
 }
 function gameOver() {
   if (over) return; if (armed) arm(0); over = true; overT = 0; queued = pointer = null; sfx.over(); buzz([30, 60, 30]); store.set('fc.game', '');
-  const record = score > startBest && score > 0;
-  setTimeout(() => show(`<h2>${record ? 'New best score!' : 'Crate’s full!'}</h2><canvas></canvas><div class="big">${score}</div><p>${record ? (startBest ? 'Beat your old best of ' + startBest + '. ' : '') : 'Your best is ' + best + '. '}Biggest fruit: ${F[roundMax].n.toLowerCase()}.${roundCombo > 2 ? ' Longest chain: ' + roundCombo + '.' : ''}</p>`, [['Play again', newGame, true]], portrait([[roundMax, .5, 116]], record ? 2 : 1)), 1300);
+  const record = score > startBest && score > 0, topped = have.some(h => h < REFILL); have = have.map(h => Math.max(h, REFILL)); track('game', 1); setPowers(); saveMe();
+  const summary = () => show(`<h2>${record ? 'New best score!' : 'Crate’s full!'}</h2><canvas></canvas><div class="big">${score}</div><p>${record ? (startBest ? 'Beat your old best of ' + startBest + '. ' : '') : 'Your best is ' + best + '. '}Biggest fruit: ${F[roundMax].n.toLowerCase()}.${roundCombo > 2 ? ' Longest chain: ' + roundCombo + '.' : ''}${topped ? ' Your power-ups are topped back up to 2 of each.' : ''}</p>`, [['Play again', newGame, true], [waiting() ? `Quests (${waiting()} to collect)` : 'Quests', () => quests(summary)]], portrait([[roundMax, .5, 116]], record ? 2 : 1));
+  setTimeout(summary, 1300);
 }
 
 /* ============================== input ============================== */
@@ -529,16 +594,17 @@ addEventListener('keydown', e => {
   if (paused || (e.target.closest && e.target.closest('button') && (e.key === ' ' || e.key === 'Enter'))) return;
   const r = F[cur].r, k = e.key.toLowerCase();
   if (k === 'arrowleft') aimX = clamp(aimX - 14, r, W - r); else if (k === 'arrowright') aimX = clamp(aimX + 14, r, W - r);
-  else if ((k === ' ' || k === 'enter') && !e.repeat) { audioInit(); drop() } else if (k === 's' && !e.repeat) swap(); else if (k >= '1' && k <= '5' && !e.repeat) usePower(k - 1); else if (k === 'a' && !e.repeat) { setStyle(STYLES[(STYLES.indexOf(S) + 1) % STYLES.length]) } else return;
+  else if ((k === ' ' || k === 'enter') && !e.repeat) { audioInit(); drop() } else if (k === 's' && !e.repeat) swap(); else if (k >= '1' && k <= '5' && !e.repeat) usePower(k - 1); else if (k === 'q' && !e.repeat) quests(); else if (k === 'a' && !e.repeat) { setStyle(STYLES[(STYLES.indexOf(S) + 1) % STYLES.length]) } else return;
   e.preventDefault();
 });
 $('swap').addEventListener('click', () => { audioInit(); swap() });
 POWERS.forEach((id, i) => document.querySelector(`[data-power=${id}]`).addEventListener('click', () => { audioInit(); usePower(i) }));
 $('style').addEventListener('click', () => { audioInit(); styles() });
+$('quests').addEventListener('click', () => { audioInit(); if (!over && !paused) quests() });
 $('menu').addEventListener('click', () => { audioInit(); menu() });
-document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save(); if (ac) ac.suspend().catch(() => {}) } else if (S.scene === countryside && timeName() !== todName) { drawScene(); render(1) } });
+document.addEventListener('visibilitychange', () => { last = 0; if (document.hidden) { if (!over) save(); else saveMe(); if (ac) ac.suspend().catch(() => {}) } else { newDay(); if (S.scene === countryside && timeName() !== todName) { drawScene(); render(1) } } });
 addEventListener('pagehide', () => { if (!over) save() });
-setInterval(() => { if (!over && !paused) save() }, 3000);
+setInterval(() => { newDay(); if (!over && !paused) save() }, 3000);
 
 /* ============================== loop ============================== */
 let last = 0, acc = 0;
@@ -549,12 +615,12 @@ function frame(ts) {
   effects(dt); render(over ? 1 : acc/DT);
 }
 function start(d) {
-  dress(); let s = d && Array.isArray(d.b) ? d : null;
+  dress(); newDay(); let s = d && d.v === 5 && Array.isArray(d.b) ? d : null;
   if (!s) try { s = JSON.parse(store.get('fc.game') || 'null') } catch (e) {}
   if (s && Array.isArray(s.b) && !s.o) { load(s); fit() } else newGame();
   new ResizeObserver(fit).observe(stage); requestAnimationFrame(frame);
   if (document.fonts) document.fonts.load('800 20px "M PLUS Rounded 1c"').then(drawChain, () => {});
-  const seen = store.get('fc.seen'); if (!seen) intro(); else if (seen !== '4') news(); else if (bodies.length) menu();
+  if (!store.get('fc.seen')) intro(); else if (bodies.length) menu();
 }
 window.FruitCrate = { fruitAt, F };
 window.claude?.hot?.snapshot?.(() => snap());

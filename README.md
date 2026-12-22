@@ -3,12 +3,13 @@
 A drop-and-merge fruit puzzle for your phone, with eight art styles to switch between. Drag to aim, let go to drop. Two matching fruits merge into the next size up: blueberry, cherry, lime, plum, lemon, orange, mango, coconut, dragon fruit, pumpkin.
 
 - **Swap** trades the fruit you're holding with the next one.
-- Five **power-ups** sit under the crate. You start with one of each, and making a dragon fruit or bigger earns another (three of a kind at most):
+- Five **power-ups** sit under the crate. You start with two of each and keep what you don't use. Losing tops you back up to two, midnight Indian time adds two of everything (up to nine), and quests win more:
   - **Shake** jolts the whole crate.
   - **Pluck** takes out one fruit you tap.
   - **Ripen** grows one fruit you tap to the next size.
   - **Star** hands you a star fruit that merges with whatever it touches first.
   - **Sweep** clears every blueberry and cherry.
+- **Quests**: three a day (+2 of one power-up each) and three a week (+1 of everything each). They change at midnight Indian time, weekly ones on Monday. A finished quest you forgot to collect is collected for you.
 - The game ends if a fruit rests over the dashed line for 3 seconds.
 
 ## Art styles
@@ -35,6 +36,10 @@ It is a small web app with no dependencies. Once opened, it caches itself and pl
 - `sw.js`: service worker that caches the game for offline play. Bump `CACHE` whenever you change any file, or installed copies won't update.
 - `fonts/`: M PLUS Rounded 1c, with its licence
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png`: install settings and home screen icon
+
+## Resetting everyone's progress
+
+Change the `fc.from` number in `index.html`. Each player's saves are wiped once, the next time they open the game.
 
 ## Install on your phone
 
