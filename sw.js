@@ -1,6 +1,6 @@
 // Fruit Crate offline cache. Bump the number whenever any file changes: installed
 // copies then download the full new set together, so versions never mix.
-const CACHE = 'fruit-crate-v9';
+const CACHE = 'fruit-crate-v10';
 const FILES = [
   './', './index.html', './styles.js', './ui.js', './music.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './sounds/glowgrove.js', './sounds/kalamkari.js', './sounds/kagenashi.js', './sounds/kerala.js',
