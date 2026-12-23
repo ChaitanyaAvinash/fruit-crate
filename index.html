@@ -156,7 +156,7 @@ const F = [
 ];
 const WILD = 10, TOP = 9;
 const PTS = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55];
-const SPAWN = 5; // the five smallest fruits can turn up to drop
+const ODDS = [27, 24, 20, 16, 13]; // chance in 100 of each of the five smallest fruits turning up to drop
 
 const $ = id => document.getElementById(id);
 const cv = $('game'), cx = cv.getContext('2d'), stage = $('stage'), scene = $('scene');
@@ -247,8 +247,8 @@ const sfx = {
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p) } catch (e) {} }
 
 /* ============================== rules ============================== */
-// Pure chance: every fruit is picked on its own, and all the starting sizes are equally likely, so streaks and surprises happen.
-const pick = () => Math.random()*SPAWN | 0;
+// Pure chance: every fruit is picked on its own, so streaks and surprises happen. Small ones are a bit more likely.
+function pick() { let r = Math.random()*100, t = 0; while (t < ODDS.length - 1 && r >= ODDS[t]) r -= ODDS[t++]; return t }
 function draw1() { const t = bag.length ? bag.pop() : pick(); if (!bag.length) bag.push(pick()); return t } // one is always waiting in line, so Undo gives back the same fruit
 function body(t, x, y, a) { return { id: uid++, t, x, y, px: x, py: y, ox: x, oy: y, a: a ?? (Math.random() - .5)*.4, oa: a ?? 0, w: 0, r: F[t].r, age: 0, dead: false, sq: 0, sqv: 0, sqa: 0, bz: 0, bzv: 0, blink: 1 + Math.random()*5, joy: 0, high: 0, fvx: 0, fvy: 0, ux: 0, uy: 0 } }
 function setScore(bump) {
@@ -272,7 +272,7 @@ function load(d) {
   H = clamp(+d.h || 600, 500, 700); const tier = v => F[v] ? v | 0 : 0;
   bodies = d.b.filter(a => Array.isArray(a) && F[a[0]] && isFinite(a[1]) && isFinite(a[2])).map(a => body(a[0], clamp(a[1], 0, W), clamp(a[2], 0, H), +a[3] || 0));
   score = d.s | 0; cur = tier(d.c); next = tier(d.n); roundMax = tier(d.m); roundCombo = d.cb | 0; usedPower = !!d.u; armed = 0;
-  bag = Array.isArray(d.g) ? d.g.filter(v => v >= 0 && v < SPAWN && v % 1 === 0).slice(d.v > 5 ? 0 : -1) : []; startBest = d.sb ?? best; before = d.z && Array.isArray(d.z.b) ? d.z : null; passedBest = score > startBest;
+  bag = Array.isArray(d.g) ? d.g.filter(v => v >= 0 && v < ODDS.length && v % 1 === 0).slice(d.v > 5 ? 0 : -1) : []; startBest = d.sb ?? best; before = d.z && Array.isArray(d.z.b) ? d.z : null; passedBest = score > startBest;
   setScore(); setPowers();
 }
 function drop() {
